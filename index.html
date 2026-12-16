@@ -296,12 +296,14 @@ const glowM=new THREE.MeshBasicMaterial({map:glow,transparent:true,depthWrite:fa
 const frameM=goldM;
 const matM=new THREE.MeshStandardMaterial({color:0xf5f1e8,roughness:.9});
 const lampM=new THREE.MeshBasicMaterial({color:0xfff0d2,toneMapped:false,side:THREE.DoubleSide});
+const spotM=new THREE.MeshStandardMaterial({color:0xf1e8df,roughness:.45,metalness:.1}),spotDarkM=new THREE.MeshStandardMaterial({color:0x8d8079,roughness:.6});
+const spotCanopyG=new THREE.CylinderGeometry(.08,.08,.03,24),spotStemG=new THREE.CylinderGeometry(.014,.014,.14,10),spotCanG=new THREE.CylinderGeometry(.062,.062,.2,28,1,false),spotLensG=new THREE.CircleGeometry(.05,24),spotRimG=new THREE.RingGeometry(.05,.062,24);[spotCanopyG,spotStemG,spotCanG,spotLensG,spotRimG].forEach(g=>g.userData.shared=true);
 const urls=[],canv=[],labels=[],labelMeshes=[],hallGrp=new THREE.Group();scene.add(hallGrp);
 function drawLabel(i){const cv=labels[i],d=ART[i];cv.width=512;cv.height=256;const g=cv.getContext('2d');
   g.fillStyle='#fdfaf6';g.fillRect(0,0,512,256);g.fillStyle='#4a3430';
   g.font='700 58px "Gowun Batang",serif';g.fillText(d.t,34,112,444);g.font='40px "Gowun Batang",serif';g.fillStyle='#6a6058';g.fillText(d.a,34,186,444)}
 function hang(h){
-  hallGrp.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.userData.own)[].concat(o.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})});
+  hallGrp.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();if(o.userData.own)[].concat(o.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})});
   hallGrp.clear();canv.length=0;labels.length=0;labelMeshes.length=0;urls.length=0;
   ART=ALL.slice(h*HALL,h*HALL+HALL);
   ART.forEach((d,i)=>{
@@ -313,13 +315,14 @@ function hang(h){
   const gl=plane(d.w*2.6,d.h*2.6,glowM);gl.position.set(0,.2,.004);grp.add(gl);
   const fr=new THREE.Mesh(new THREE.BoxGeometry(d.w+.26,d.h+.26,.05),frameM);fr.position.z=.025;grp.add(fr);
   const mt=plane(d.w+.18,d.h+.18,matM);mt.position.z=.051;grp.add(mt);
-  // 그림 조명 (액자 위에 달린 가는 황동 픽처 라이트)
-  {const hw=Math.min(.7,Math.max(.4,d.w*.42)),ty=d.h/2+.13,lg=new THREE.Group();lg.position.set(0,ty+.16,0);grp.add(lg);
-   const plate=new THREE.Mesh(new THREE.BoxGeometry(.07,.05,.015),goldM);plate.position.set(0,0,.008);lg.add(plate);
-   const arm=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.22,8),goldM);arm.rotation.x=Math.PI/2-.35;arm.position.set(0,.035,.1);lg.add(arm);
-   const hood=new THREE.Mesh(new THREE.CylinderGeometry(.032,.032,hw,16,1,false,0,Math.PI),goldM);hood.rotation.set(0,0,Math.PI/2);hood.position.set(0,.07,.2);lg.add(hood);
-   [-1,1].forEach(sd=>{const cap=new THREE.Mesh(new THREE.CircleGeometry(.032,16,0,Math.PI),goldM);cap.rotation.y=sd*Math.PI/2;cap.rotation.z=Math.PI/2;cap.position.set(sd*hw/2,.07,.2);lg.add(cap)});
-   const bulb=new THREE.Mesh(new THREE.PlaneGeometry(hw-.04,.03),lampM);bulb.rotation.x=Math.PI/2;bulb.position.set(0,.062,.2);lg.add(bulb)}
+  // 그림 조명: 천장에 달린 원통형 스포트라이트가 그림을 비춤
+  {const sz=1.7,top=RH-CY,head=new THREE.Vector3(0,top-.2,sz),dir=new THREE.Vector3(0,-.05,.04).sub(head).normalize();
+   const cp=new THREE.Mesh(spotCanopyG,spotM);cp.position.set(0,top-.015,sz);grp.add(cp);
+   const st=new THREE.Mesh(spotStemG,spotM);st.position.set(0,top-.09,sz);grp.add(st);
+   const hd=new THREE.Group();hd.position.copy(head);hd.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),dir);grp.add(hd);
+   const can=new THREE.Mesh(spotCanG,spotM);can.position.y=-.06;hd.add(can);
+   const lens=new THREE.Mesh(spotLensG,lampM);lens.rotation.x=Math.PI/2;lens.position.y=-.161;hd.add(lens);
+   const rim=new THREE.Mesh(spotRimG,spotDarkM);rim.rotation.x=Math.PI/2;rim.position.y=-.158;hd.add(rim)}
   const cv=paint(i);canv.push(cv);const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;
   const pic=plane(d.w,d.h,new THREE.MeshBasicMaterial({map:t}));pic.position.z=.053;pic.userData.own=1;grp.add(pic);
   labels[i]=document.createElement('canvas');const lt=new THREE.CanvasTexture(labels[i]);lt.encoding=THREE.sRGBEncoding;
