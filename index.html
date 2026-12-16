@@ -27,12 +27,11 @@ body{font-family:'Gowun Batang',serif;color:#f4ede2}
 #menu.gone{opacity:0;pointer-events:none;transform:translate(30px,-50%)}
 #menu .mh{font:16px/1.45 'Gowun Batang',serif;text-align:center;margin-bottom:2px}
 #menu .mbs{display:grid;gap:9px}
-#menu button{min-width:150px;min-height:58px;border:1.5px solid #d9b8a8;border-radius:14px;background:#fff;color:#7a4a42;font-family:'Gowun Batang',serif;cursor:pointer;display:flex;align-items:baseline;justify-content:center;gap:10px}
+#menu button{min-width:140px;min-height:56px;border:1.5px solid #d9b8a8;border-radius:14px;background:#fff;color:#7a4a42;font-family:'Gowun Batang',serif;cursor:pointer;display:flex;align-items:baseline;justify-content:center;gap:10px}
 #menu button b{font-size:24px}#menu button span{font-size:14px;opacity:.75}
 #menu button:focus-visible{outline:2px solid #b9786c}
 #fade{position:fixed;inset:0;z-index:9;background:#f3e6de;opacity:0;pointer-events:none;transition:opacity .5s}#fade.on{opacity:1}
-#hallBtn[hidden]{display:none}
-#hallBtn{position:fixed;top:10px;left:62px;z-index:5;min-height:44px;padding:0 14px;border:0;border-radius:22px;background:#ffffff66;color:#8a5a52;font:15px 'Gowun Batang',serif;cursor:pointer}
+#exitTip{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:6;padding:8px 16px;border-radius:20px;background:#fdf8f4d9;color:#8a5a52;font:15px 'Gowun Batang',serif;opacity:0;pointer-events:none;transition:opacity .5s}#exitTip.on{opacity:1}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(90,45,40,.22) 100%)}
 #hint{position:fixed;bottom:22px;left:16px;right:16px;text-align:center;font:15px/1.5 system-ui,sans-serif;pointer-events:none;transition:opacity .8s;text-shadow:0 1px 6px #000c}
 #hint.off{opacity:0}
@@ -126,7 +125,7 @@ scene.add(new THREE.HemisphereLight(0xfff7ee,0x9a7a68,1.1));
 const sun=new THREE.DirectionalLight(0xfff0dc,.45);sun.position.set(1,6,4);scene.add(sun);
 
 // 정사각형 전시실: 입구 벽을 뺀 3면에 5점씩 (한 관에 15점)
-const RW=18,RH=5,GAP=3.3,PER=5,Z0=2.5,L=RW-Z0,CY=1.85,OUT=11;
+const RW=18,RH=5.4,GAP=3.3,PER=5,Z0=2.5,L=RW-Z0,CY=1.85,OUT=11;
 const len=L+Z0,mid=(Z0-L)/2;
 const plane=(w,h,m)=>new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);
 // 벽: 은은한 회반죽 질감 + 위아래로 살짝 어두워지는 그늘
@@ -155,8 +154,9 @@ const bordM=new THREE.MeshStandardMaterial({map:bordT,roughness:.08,envMap:cubeR
 const ceil=plane(RW,len,new THREE.MeshStandardMaterial({color:0xf8f2ec,roughness:1}));ceil.rotation.x=Math.PI/2;ceil.position.set(0,RH,mid);scene.add(ceil);
 [[-RW/2,Math.PI/2],[RW/2,-Math.PI/2]].forEach(([x,ry])=>{const w=plane(len,RH,wallM);w.rotation.y=ry;w.position.set(x,RH/2,mid);scene.add(w)});
 const back=plane(RW,RH,endM);back.position.set(0,RH/2,-L);scene.add(back);
-const DW=2.4,DH=3.2,WT=.3;
-{const sh=new THREE.Shape([[-RW/2,0],[-DW/2,0],[-DW/2,DH],[DW/2,DH],[DW/2,0],[RW/2,0],[RW/2,RH],[-RW/2,RH]].map(([x,y])=>new THREE.Vector2(x,y)));
+const DW=2.5,DH=2.55,WT=.3,AR=DW/2;
+{const ap=[];for(let k=0;k<=32;k++){const a=Math.PI-k/32*Math.PI;ap.push([Math.cos(a)*AR,DH+Math.sin(a)*AR])}
+ const sh=new THREE.Shape([[-RW/2,0],[-DW/2,0],...ap,[DW/2,0],[RW/2,0],[RW/2,RH],[-RW/2,RH]].map(([x,y])=>new THREE.Vector2(x,y)));
  const ft=wallTex(1);ft.repeat.set(1/3,1/RH);const fm=new THREE.MeshStandardMaterial({map:ft,roughness:.95}),fg=new THREE.ShapeGeometry(sh);
  const fi=new THREE.Mesh(fg,fm);fi.rotation.y=Math.PI;fi.position.set(0,0,Z0);scene.add(fi);
  const fo=new THREE.Mesh(fg,fm);fo.position.set(0,0,Z0+WT);scene.add(fo)}
@@ -229,17 +229,16 @@ const crysM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.04,metalne
 const plinthM=new THREE.MeshStandardMaterial({color:0xdcaea4,roughness:.6});
 const plinth=(x,z)=>{box(.5,.85,.5,plinthM,x,.425,z);box(.54,.03,.54,goldM,x,.86,z);bouquet(x,.875,z,1.25,Math.round(x*10+z*7))};
 plinth(-(RW/2-.45),Z0-.45);plinth(-(RW/2-.45),-L+.45);plinth(RW/2-.45,-L+.45);
-// 열린 출입문 (안쪽으로 활짝 열린 흰 양문)
-{const panelM=new THREE.MeshStandardMaterial({color:0xf7ece3,roughness:.55});
-  // 문틀(양쪽 면)
-  [Z0-.02,Z0+WT+.02].forEach((z,f)=>{const d=f?1:-1;
-    [-1,1].forEach(sd=>box(.16,DH+.16,.06,capM,sd*(DW/2+.08),(DH+.16)/2,z));box(DW+.32,.16,.06,capM,0,DH+.08,z)});
-  box(.02,DH,WT,capM,-DW/2+.01,DH/2,Z0+WT/2);box(.02,DH,WT,capM,DW/2-.01,DH/2,Z0+WT/2);box(DW,.02,WT,capM,0,DH-.01,Z0+WT/2);
-  [-1,1].forEach(sd=>{const hg=new THREE.Group();hg.position.set(sd*(DW/2-.03),0,Z0-.03);hg.rotation.y=sd<0?1.25:-1.25;scene.add(hg);
-    const lw=DW/2-.04,add=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);hg.add(o)};
-    const cx=-sd*lw/2;add(lw,DH-.04,.05,wainM,cx,(DH-.04)/2,0);
-    [[DH*.7,DH*.42],[DH*.24,DH*.3]].forEach(([py,ph])=>{[-1,1].forEach(f=>add(lw-.24,ph,.015,panelM,cx,py,f*.03))});
-    [-1,1].forEach(f=>{const k=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10),goldM);k.position.set(-sd*(lw-.1),1.05,f*.05);hg.add(k)})});
+// 아치형 입구 (문 없이 뚫린 입구, 흰 몰딩 마감)
+{const revM=new THREE.MeshStandardMaterial({color:0xfbefe6,roughness:.6,side:THREE.DoubleSide});
+  [-1,1].forEach(sd=>box(.02,DH,WT,revM,sd*(DW/2-.01),DH/2,Z0+WT/2));
+  const rv=new THREE.Mesh(new THREE.CylinderGeometry(AR,AR,WT,40,1,true,-Math.PI/2,Math.PI),revM);rv.rotation.x=-Math.PI/2;rv.position.set(0,DH,Z0+WT/2);scene.add(rv);
+  [[Z0-.03,-1],[Z0+WT+.03,1]].forEach(([z])=>{
+    [-1,1].forEach(sd=>{box(.16,DH,.06,capM,sd*(DW/2+.08),DH/2,z);box(.24,.22,.09,capM,sd*(DW/2+.08),.11,z);box(.22,.08,.08,capM,sd*(DW/2+.08),DH-.04,z)});
+    const tr=new THREE.Mesh(new THREE.TorusGeometry(AR+.08,.08,10,48,Math.PI),capM);tr.scale.z=.4;tr.position.set(0,DH,z);scene.add(tr);
+    const ks=new THREE.Mesh(new THREE.BoxGeometry(.2,.3,.1),capM);ks.position.set(0,DH+AR+.08,z);scene.add(ks)});
+  // 안에서 입구를 누르면 밖으로
+  const ex=new THREE.Mesh(new THREE.PlaneGeometry(DW,DH+AR),new THREE.MeshBasicMaterial({visible:false}));ex.position.set(0,(DH+AR)/2,Z0+WT/2);ex.userData.exit=1;scene.add(ex);
 }
 box(DW,.02,WT+.04,capM,0,.01,Z0+WT/2);
 // 바깥 로비 (시작 화면에서 보이는 입구 바깥)
@@ -264,7 +263,7 @@ function drawSign(){const g=signCv.getContext('2d'),w=1400;g.clearRect(0,0,w,360
   g.fillStyle=gr;g.shadowColor='rgba(120,60,40,.25)';g.shadowBlur=10;g.shadowOffsetY=3;
   g.font='150px "Nanum Brush Script",cursive';g.fillText('현주',x,220);g.font='170px "Great Vibes",cursive';g.fillText("'s Gallery",x+kw+6,220);signT.needsUpdate=true}
 // 간판: 바깥 입구 위
-const sign=plane(5.4,1.39,new THREE.MeshBasicMaterial({transparent:true,map:signT}));sign.position.set(0,DH+.95,Z0+WT+.02);scene.add(sign);
+const sign=plane(4.3,1.1,new THREE.MeshBasicMaterial({transparent:true,map:signT}));sign.position.set(0,DH+AR+.85,Z0+WT+.02);scene.add(sign);
 
 const glow=tex(256,256,(g,w)=>{const r=g.createRadialGradient(w/2,w*.42,0,w/2,w/2,w/2);r.addColorStop(0,'rgba(255,236,210,.28)');r.addColorStop(.55,'rgba(255,236,210,.09)');r.addColorStop(1,'rgba(255,236,200,0)');g.fillStyle=r;g.fillRect(0,0,w,w)});
 const glowM=new THREE.MeshBasicMaterial({map:glow,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
@@ -299,7 +298,7 @@ function hang(h){
 
 // 이동 (부드럽게 가속·감속)
 let yaw=0,pitch=0,tyaw=0,tpitch=0,vx=0,vz=0;const OUTPOS=new THREE.Vector3(0,1.6,Z0+WT+7.2);cam.position.copy(OUTPOS);
-let mode='out',walk=null;
+let mode='out',walk=null,exitShown=false;
 const mv={x:0,y:0},keys={},ptr=new Map();let joyId=null;
 const joy=$('joy'),knob=$('knob'),hint=$('hint');
 const hideHint=()=>hint.classList.add('off');hint.classList.add('off');
@@ -332,6 +331,7 @@ addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
 const ray=new THREE.Raycaster(),v2=new THREE.Vector2();
 function tap(x,y){v2.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(v2,cam);
   const h=ray.intersectObjects(scene.children,true).find(o=>o.object.material!==glowM&&!o.object.isSprite);
+  if(h&&h.object.userData.exit&&h.distance<8){leave();return}
   if(h&&h.object.userData.i!==undefined&&h.distance<11)openV(h.object.userData.i)}
 
 // 크게 보기
@@ -370,7 +370,8 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   const spd=Math.hypot(vx,vz);bob+=spd*dt*5;cam.position.y=1.6+Math.sin(bob)*.012*Math.min(1,spd);
   }else if(walk){walk.t=Math.min(1,walk.t+dt/walk.d);const e=walk.t<.5?2*walk.t*walk.t:1-(-2*walk.t+2)**2/2;
     cam.position.lerpVectors(walk.a,walk.b,e);bob+=dt*7*Math.sin(Math.PI*walk.t);cam.position.y=1.6+Math.sin(bob)*.015;yaw=tyaw=0;pitch=tpitch=0;
-    if(walk.t>=1){walk=null;mode='in';vx=vz=0;hint.classList.remove('off');$('hallBtn').hidden=false}}
+    if(walk.t>=1){walk=null;mode='in';vx=vz=0;hint.classList.remove('off')}}
+  if(mode==='in'){const near=cam.position.z>Z0-5.5&&Math.cos(yaw)<-.6;if(near!==exitShown){exitShown=near;exitTip.classList.toggle('on',near)}}
   cam.rotation.set(pitch,yaw,0);renderer.render(scene,cam);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
@@ -379,16 +380,15 @@ function texts(){drawSign();labelMeshes.forEach((m,i)=>{drawLabel(i);m.material[
 // 시작 화면: 입구 바깥에서 관 고르기 → 걸어서 입장
 const menu=document.createElement('div');menu.id='menu';
 menu.innerHTML='<div class="mh">관람하실 전시관을<br>골라 입장하세요</div><div class="mbs"></div>';
-for(let h=0;h<halls;h++){const b=document.createElement('button'),n=Math.min(HALL,ALL.length-h*HALL);b.innerHTML='<b></b><span></span>';
-  b.querySelector('b').textContent=(h+1)+'관';b.querySelector('span').textContent='그림 '+n+'점';b.onclick=()=>enter(h);menu.querySelector('.mbs').appendChild(b)}
+for(let h=0;h<halls;h++){const b=document.createElement('button'),n=Math.min(HALL,ALL.length-h*HALL);b.innerHTML='<b></b>';
+  b.querySelector('b').textContent=(h+1)+'관';b.onclick=()=>enter(h);menu.querySelector('.mbs').appendChild(b)}
 document.body.appendChild(menu);
-const hb=document.createElement('button');hb.id='hallBtn';hb.hidden=true;hb.textContent='나가기';hb.onclick=leave;document.body.appendChild(hb);
+const exitTip=document.createElement('div');exitTip.id='exitTip';exitTip.textContent='입구를 누르면 밖으로 나가요';document.body.appendChild(exitTip);
 const fade=document.createElement('div');fade.id='fade';document.body.appendChild(fade);
 let curHall=-1;
 function enter(h){if(walk)return;menu.classList.add('gone');if(h!==curHall){hang(h);curHall=h;capture()}
-  hb.textContent=(halls>1?(h+1)+'관 · ':'')+'나가기';
   cam.position.copy(OUTPOS);walk={a:OUTPOS.clone(),b:new THREE.Vector3(0,1.6,Z0-2.4),t:0,d:4.2}}
-function leave(){if(mode!=='in')return;closeV();hb.hidden=true;hideHint();fade.classList.add('on');
+function leave(){if(mode!=='in')return;closeV();exitShown=false;exitTip.classList.remove('on');hideHint();fade.classList.add('on');
   setTimeout(()=>{mode='out';endJoy();ptr.clear();cam.position.copy(OUTPOS);yaw=tyaw=pitch=tpitch=0;vx=vz=0;menu.classList.remove('gone');fade.classList.remove('on')},500)}
 hang(0);curHall=0;
 const ld=$('load'),done=()=>{texts();ld.style.opacity=0;setTimeout(()=>ld.remove(),500)};
