@@ -33,7 +33,11 @@ function tone(m){if(BUF[m])return BUF[m];
     for(let i=0;i<len;i++){const t=i/sr,env=(t<.006?t/.006:1)*(.35+.65*Math.exp(-t/fast))*Math.exp(-t/(dec/3)*.9);d[i]+=a*env*Math.sin(w*i)}}
   const fo=Math.floor(sr*.3);for(let i=0;i<fo;i++)d[len-1-i]*=i/fo; // 끝을 부드럽게
   return BUF[m]=b}
-function note(m,t,v){if(t<ctx.currentTime)t=ctx.currentTime;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=tone(m);g.gain.value=v;s.connect(g);g.connect(master);s.start(t)}
+// 곡마다 따로 소리 길(bus)을 두고, 곡을 바꾸면 이전 곡의 소리를 모두 멈춰서 겹치지 않게 함
+let bus=null,srcs=[];
+function newBus(){bus=ctx.createGain();bus.connect(master);srcs=[]}
+function note(m,t,v){if(!bus)newBus();if(t<ctx.currentTime)t=ctx.currentTime;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=tone(m);g.gain.value=v;s.connect(g);g.connect(bus);s.start(t);
+  srcs.push(s);s.onended=()=>{const k=srcs.indexOf(s);if(k>=0)srcs.splice(k,1)}}
 // ---- 곡 목록 ----  화음: [베이스, [화음 음 5개]], 반주: 8분음표마다 몇 번째 화음 음을 칠지 ('block'은 재즈풍 화음 치기)
 const PIECES=[
  {name:'잔잔한 오후',desc:'따스한 햇살 같은 왈츠',bpm:64,beats:3,vol:1,
@@ -60,6 +64,7 @@ function phrase(){const ph=[],S=P.sc;let p=Math.floor(S.length/2);for(let bar=0;
 function load(i){pi=i;P=PIECES[i];seed=P.seed;A=phrase();B=phrase();BEAT=60/P.bpm;BAR=BEAT*P.beats;barN=0}
 load(pi);
 function schedule(){
+  if(hold)return;
   while(next<ctx.currentTime+1.2){
     const n=P.ch.length,i=barN%n,sec=Math.floor(barN/n)%4,mel=(sec===2?B:A)[i],[bass,tones]=P.ch[(sec===3&&i>n-3?i-2:i)],v=P.vol,sw=e=>e%2?(P.swing||0)*BEAT:0;
     note(bass,next,.42*v);
@@ -79,9 +84,12 @@ async function play(){
 function stop(){if(ctx){fadeTo(0);setTimeout(()=>{if(!on||document.hidden){clearInterval(timer);timer=null;ctx.suspend().catch(()=>{})}},1500)}}
 function set(v){on=!!v;ls.set(KEY,on?'on':'off');paint();started=true;on?play():stop()}
 // 곡 바꾸기: 소리를 살짝 줄였다가 새 곡을 처음부터
-let sw=null;
+let sw=null,hold=false;
 function use(i){pi=i;ls.set(PKEY,String(i));started=true;if(!ctx||!timer){load(i);if(on)play();return}
-  fadeTo(0);clearTimeout(sw);sw=setTimeout(()=>{load(i);next=ctx.currentTime+.15;if(on)fadeTo(.32)},700)}
+  // 이전 곡: 0.4초 동안 소리를 줄이고 완전히 멈춤 → 잠깐 쉬었다가 새 곡 시작
+  hold=true;const now=ctx.currentTime,ob=bus,os=srcs;
+  if(ob){ob.gain.cancelScheduledValues(now);ob.gain.setValueAtTime(ob.gain.value,now);ob.gain.linearRampToValueAtTime(0,now+.4);os.forEach(s=>{try{s.stop(now+.45)}catch(e){}});setTimeout(()=>ob.disconnect(),700)}
+  newBus();clearTimeout(sw);sw=setTimeout(()=>{load(i);next=ctx.currentTime+.1;hold=false;schedule()},1200)}
 window.hgMusic={on:()=>on,set,use,current:()=>pi,pieces:PIECES.map(p=>({name:p.name,desc:p.desc}))};
 // 음표 버튼을 누르면 배경 음악 창이 열려요
 btn.addEventListener('click',e=>{e.stopPropagation();if(window.hgOpenMusic)window.hgOpenMusic();else set(!on)});
