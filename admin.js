@@ -96,7 +96,7 @@ async function api(path,opt={}){
   return r.status===204?null:r.json();
 }
 let list=[],sha=null,busy=false,cur=1;const NEW={};
-const HALL=15,cnt=h=>list.filter(p=>p.hall===h).length;
+const HALL=19,cnt=h=>list.filter(p=>p.hall===h).length;
 // 관이 정해지지 않은 그림은 앞 관부터 빈자리에 채워 넣음 (전시 화면과 같은 규칙)
 function normalize(){const n={};list.forEach(p=>{const h=p.hall|0;if(h>=1&&h<=50&&(n[h]||0)<HALL){p.hall=h;n[h]=(n[h]||0)+1}else p.hall=0});
   list.forEach(p=>{if(p.hall)return;let k=1;while((n[k]||0)>=HALL)k++;p.hall=k;n[k]=(n[k]||0)+1})}
@@ -175,7 +175,7 @@ async function render(okMsg){
   const opts=k=>Array.from({length:T},(_,h)=>`<option value="${h+1}" ${h+1===k?'selected':''}>${h+1}관</option>`).join('');
   body.innerHTML=`
   <h3>${cur}관에 새 그림 걸기</h3>
-  ${full?`<p class="note">${cur}관은 15점이 다 찼어요. 위에서 다른 관을 골라주세요.</p>`:`
+  ${full?`<p class="note">${cur}관은 19점이 다 찼어요. 위에서 다른 관을 골라주세요.</p>`:`
   <div id="picks"></div>
   <label class="pick"><input type="file" accept="image/*,.heic,.heif,application/octet-stream" id="file" multiple hidden><span id="pv">여기를 눌러 사진을 골라요 (여러 장 가능)</span></label>
   <button class="btn" id="add" hidden>모두 벽에 걸기</button>`}
@@ -225,7 +225,7 @@ async function render(okMsg){
     row.querySelector('.up').onclick=e=>swap(idx[n-1],e.target);
     row.querySelector('.dn').onclick=e=>swap(idx[n+1],e.target);
     row.querySelector('.mv').onchange=e=>{const h=+e.target.value;if(h===cur)return;const m=body.querySelector('.msg');
-      if(cnt(h)>=HALL){m.textContent=h+'관은 15점이 다 찼어요.';e.target.value=cur;return}
+      if(cnt(h)>=HALL){m.textContent=h+'관은 19점이 다 찼어요.';e.target.value=cur;return}
       run(e.target,async()=>{const [it]=list.splice(i,1);it.hall=h;list.push(it);await saveList(`${h}관으로 옮김: `+(it.title||it.file))},`"${p.title||''}"을(를) ${h}관으로 옮겼어요.`)};
     row.querySelector('.sv').onclick=e=>run(e.target,async()=>{p.title=row.querySelector('.t').value.trim();p.artist=row.querySelector('.a').value.trim();await saveList('그림 정보 수정: '+p.title)},'수정했어요.');
     row.querySelector('.del').onclick=()=>{

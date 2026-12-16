@@ -118,8 +118,8 @@ async function loadArt(list,blobs={}){
 try{ART=await loadArt(await (await fetch('paintings/list.json',{cache:'no-cache'})).json())}catch(e){ART=[]}
 if(ART.length&&!ART[0].im)ART=[];
 
-// 그림마다 정해 둔 관(hall)에 걸고, 관이 정해지지 않은 그림은 앞 관부터 빈자리에 채움 (관마다 최대 15점)
-const HALL=15;let HG=[],halls=1;
+// 그림마다 정해 둔 관(hall)에 걸고, 관이 정해지지 않은 그림은 앞 관부터 빈자리에 채움 (관마다 최대 19점)
+const HALL=19;let HG=[],halls=1;
 function group(all){HG=[];const room=h=>(HG[h]=HG[h]||[]).length<HALL;
   all.forEach(d=>{const h=(d.hall|0)-1;if(h>=0&&h<50&&room(h))HG[h].push(d)});
   all.forEach(d=>{const h=(d.hall|0)-1;if(h>=0&&h<50&&HG[h].includes(d))return;let k=0;while(!room(k))k++;HG[k].push(d)});
@@ -136,7 +136,7 @@ const cam=new THREE.PerspectiveCamera(68,1,.1,100);cam.rotation.order='YXZ';
 scene.add(new THREE.HemisphereLight(0xfff1e2,0x5e4338,.72));
 const sun=new THREE.DirectionalLight(0xffe9cf,.38);sun.position.set(1,6,4);scene.add(sun);
 
-// 정사각형 전시실: 입구 벽을 뺀 3면에 5점씩 (한 관에 15점)
+// 정사각형 전시실: 좌·정면·우 3면에 5점씩 + 입구 양옆에 2점씩 (한 관에 19점)
 const RW=18,RH=5.4,GAP=3.3,PER=5,Z0=2.5,L=RW-Z0,CY=1.85,OUT=11;
 const len=L+Z0,mid=(Z0-L)/2;
 const plane=(w,h,m)=>new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);
@@ -347,11 +347,13 @@ function hang(h){
   hallGrp.clear();canv.length=0;labels.length=0;labelMeshes.length=0;urls.length=0;
   ART=HG[h]||[];
   ART.forEach((d,i)=>{
-  // 입구 왼쪽 벽 → 정면 벽(왼쪽에서 오른쪽) → 오른쪽 벽(안쪽에서 입구 쪽) 순서로 한 방향으로 걸림
-  const wall=Math.floor(i/PER),k=i%PER,off=(k-(PER-1)/2)*GAP,grp=new THREE.Group();
+  // 입구 왼쪽 벽 → 정면 벽(왼쪽에서 오른쪽) → 오른쪽 벽(안쪽에서 입구 쪽) → 입구 쪽 벽 순서로 한 방향으로 걸림
+  // 마지막 4점은 입구 쪽 벽: 입구 오른쪽 2점(안에서 볼 때) → 입구 왼쪽 2점
+  const wall=Math.min(3,Math.floor(i/PER)),k=i%PER,off=(k-(PER-1)/2)*GAP,grp=new THREE.Group();
   if(wall===0){grp.position.set(-RW/2+.01,CY,mid-off);grp.rotation.y=Math.PI/2}
   else if(wall===1){grp.position.set(off,CY,-L+.01)}
-  else{grp.position.set(RW/2-.01,CY,mid+off);grp.rotation.y=-Math.PI/2}
+  else if(wall===2){grp.position.set(RW/2-.01,CY,mid+off);grp.rotation.y=-Math.PI/2}
+  else{const j=i-3*PER,FX=[6.75,3.45,-3.45,-6.75];grp.position.set(FX[j],CY,Z0-.01);grp.rotation.y=Math.PI}
   const gl=plane(d.w*2.6,d.h*2.6,glowM);gl.position.set(0,.2,.004);grp.add(gl);
   const fr=new THREE.Mesh(new THREE.BoxGeometry(d.w+.26,d.h+.26,.05),frameM);fr.position.z=.025;grp.add(fr);
   const mt=plane(d.w+.18,d.h+.18,matM);mt.position.z=.051;grp.add(mt);
@@ -479,7 +481,7 @@ Promise.race([Promise.all(['150px "Nanum Brush Script"','170px "Great Vibes"','7
 try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));
 </script>
-<script src="admin.js?v=26"></script>
+<script src="admin.js?v=27"></script>
 <script src="music.js?v=5"></script>
 </body>
 </html>
