@@ -230,27 +230,29 @@ const crysM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.04,metalne
 const plinthM=new THREE.MeshStandardMaterial({color:0xdcaea4,roughness:.6});
 const plinth=(x,z)=>{box(.5,.85,.5,plinthM,x,.425,z);box(.54,.03,.54,goldM,x,.86,z);bouquet(x,.875,z,1.25,Math.round(x*10+z*7))};
 plinth(-(RW/2-.45),Z0-.45);plinth(-(RW/2-.45),-L+.45);plinth(RW/2-.45,-L+.45);plinth(RW/2-.45,Z0-.45);
-// 바닥 꾸밈: 가운데 원형 러그와 꽃 테이블, 조각 받침대, 큰 화분 (부딪히지 않게 OBS에 등록)
+// 바닥 꾸밈 (부딪히지 않게 OBS에 등록)
 const OBS=[];
-{const rugT=tex(1024,1024,(g,w)=>{const c=w/2;g.clearRect(0,0,w,w);
-    const rg=(r,col)=>{g.beginPath();g.arc(c,c,r,0,7);g.fillStyle=col;g.fill()};
-    rg(510,'#d9b0a4');rg(470,'#efe0d8');rg(455,'#d9b0a4');rg(440,'#f3e7e0');
-    g.strokeStyle='#d9b0a4';g.lineWidth=5;for(let k=0;k<24;k++){const a=k/24*Math.PI*2;g.beginPath();g.ellipse(c+Math.cos(a)*360,c+Math.sin(a)*360,46,18,a,0,7);g.stroke()}
-    g.beginPath();g.arc(c,c,250,0,7);g.stroke();g.lineWidth=2;g.beginPath();g.arc(c,c,235,0,7);g.stroke();
-    const n=g.getImageData(0,0,w,w),d=n.data;for(let q=0;q<d.length;q+=4){if(d[q+3]){const v=(Math.random()-.5)*10;d[q]+=v;d[q+1]+=v;d[q+2]+=v}}g.putImageData(n,0,0)});
-  const rug=plane(5.6,5.6,new THREE.MeshStandardMaterial({map:rugT,transparent:true,roughness:.95}));rug.rotation.x=-Math.PI/2;rug.position.set(0,.006,mid);scene.add(rug);
-  // 가운데 꽃 테이블
-  const tbM=new THREE.MeshStandardMaterial({color:0xfbf4ee,roughness:.3});
-  const tb=new THREE.Mesh(new THREE.LatheGeometry([[0,0],[.42,0],[.42,.05],[.2,.12],[.14,.5],[.12,.66],[.2,.72],[0,.72]].map(([x,y])=>new THREE.Vector2(x,y)),40),tbM);tb.position.set(0,0,mid);scene.add(tb);
-  const top=new THREE.Mesh(new THREE.CylinderGeometry(.85,.85,.06,48),bordM);top.position.set(0,.75,mid);scene.add(top);
-  bouquet(0,.78,mid,1.9,101);bouquet(.42,.78,mid+.3,1.1,102);bouquet(-.4,.78,mid-.28,1.15,103);
-  OBS.push([0,mid,1.0]);
-  // 조각 받침대 (하얀 대리석 조각)
-  const scM=new THREE.MeshStandardMaterial({color:0xf6f1ea,roughness:.28,envMap:cubeRT.texture,envMapIntensity:.6});
-  const scs=[new THREE.TorusKnotGeometry(.2,.065,120,16,2,3),new THREE.TorusGeometry(.26,.08,24,64),new THREE.LatheGeometry([[0,0],[.12,0],[.2,.1],[.16,.3],[.07,.45],[.12,.6],[.05,.72],[0,.74]].map(([x,y])=>new THREE.Vector2(x,y)),40),new THREE.IcosahedronGeometry(.27,3)];
-  [[-4.2,mid-3.6],[4.2,mid-3.6],[-4.2,mid+3.6],[4.2,mid+3.6]].forEach(([x,z],k)=>{
-    box(.55,1.0,.55,wainM,x,.5,z);box(.6,.05,.6,capM,x,1.025,z);box(.62,.08,.62,plinthM,x,.04,z);
-    const m=new THREE.Mesh(scs[k],scM);m.position.set(x,k===2?1.05:1.33,z);if(k===1)m.rotation.set(.3,.6,0);if(k===0)m.rotation.y=.4;scene.add(m);OBS.push([x,z,.55])});
+{// 바닥 대리석 상감 무늬 (가운데 꽃병 아래)
+  const medT=tex(2048,2048,(g,w)=>{const c=w/2,TAU=Math.PI*2;g.clearRect(0,0,w,w);
+    const ring=(r,col)=>{g.beginPath();g.arc(c,c,r,0,TAU);g.fillStyle=col;g.fill()};
+    const R0=1000;ring(R0,'#b48570');ring(R0-14,'#f4ebe4');ring(R0-60,'#cc988a');ring(R0-70,'#f6eee8');
+    // 가장자리 물결(스캘럽) 테두리
+    g.fillStyle='#d9a899';for(let k=0;k<64;k++){const a=k/64*TAU;g.beginPath();g.arc(c+Math.cos(a)*(R0-110),c+Math.sin(a)*(R0-110),34,0,TAU);g.fill()}
+    ring(R0-130,'#f6eee8');ring(R0-142,'#b48570');ring(R0-150,'#f6eee8');
+    // 덩굴 잎 띠
+    g.strokeStyle='#a37360';g.lineWidth=5;g.beginPath();for(let k=0;k<=720;k++){const a=k/720*TAU,r=R0-230+Math.sin(a*24)*22;g[k?'lineTo':'moveTo'](c+Math.cos(a)*r,c+Math.sin(a)*r)}g.stroke();
+    g.fillStyle='#bb8a7a';for(let k=0;k<48;k++){const a=(k+.25)/48*TAU,r=R0-230+(k%2?-34:34);g.save();g.translate(c+Math.cos(a)*r,c+Math.sin(a)*r);g.rotate(a+(k%2?.6:-.6));g.beginPath();g.ellipse(0,0,30,12,0,0,TAU);g.fill();g.restore()}
+    ring(R0-300,'#b48570');ring(R0-310,'#f4ebe4');
+    // 16장 꽃잎 로제트 (두 겹)
+    const petals=(n,r1,r2,wd,col,off)=>{g.fillStyle=col;for(let k=0;k<n;k++){const a=k/n*TAU+off;g.save();g.translate(c,c);g.rotate(a);g.beginPath();g.moveTo(r1,0);g.quadraticCurveTo((r1+r2)/2,wd,r2,0);g.quadraticCurveTo((r1+r2)/2,-wd,r1,0);g.fill();g.restore()}};
+    petals(16,120,R0-330,120,'#d79f90',Math.PI/16);petals(16,120,R0-380,90,'#bf7f72',0);petals(16,140,520,46,'#f6e2d9',0);
+    g.strokeStyle='#b48570';g.lineWidth=4;for(let k=0;k<32;k++){const a=k/32*TAU;g.beginPath();g.moveTo(c+Math.cos(a)*150,c+Math.sin(a)*150);g.lineTo(c+Math.cos(a)*(R0-340),c+Math.sin(a)*(R0-340));g.globalAlpha=.25;g.stroke();g.globalAlpha=1}
+    ring(180,'#b48570');ring(168,'#f4ebe4');ring(150,'#d79f90');
+    g.fillStyle='#b48570';for(let k=0;k<24;k++){const a=k/24*TAU;g.beginPath();g.arc(c+Math.cos(a)*(R0-40),c+Math.sin(a)*(R0-40),6,0,TAU);g.fill()}
+    // 대리석 결
+    const r=rng(9);g.globalCompositeOperation='source-atop';g.strokeStyle='rgba(140,110,100,.12)';g.lineWidth=2;for(let n=0;n<10;n++){let x=r()*w,y=0,a=1+r()*.5;g.beginPath();g.moveTo(x,y);for(let k=0;k<200;k++){a+=(r()-.5)*.3;x+=Math.cos(a)*12;y+=Math.sin(a)*12;g.lineTo(x,y)}g.stroke()}g.globalCompositeOperation='source-over'});
+  medT.anisotropy=8;
+  const md=plane(7,7,new THREE.MeshStandardMaterial({map:medT,transparent:true,roughness:.08,envMap:cubeRT.texture,envMapIntensity:.45}));md.rotation.x=-Math.PI/2;md.position.set(0,.004,mid);scene.add(md);
   // 모서리 큰 화분 (올리브 나무)
   const potM=new THREE.MeshStandardMaterial({color:0xe9dcd2,roughness:.5}),trunkM=new THREE.MeshStandardMaterial({color:0x8a6a50,roughness:.9}),olM=new THREE.MeshStandardMaterial({color:0x8fa889,roughness:.8,side:THREE.DoubleSide});
   const leafG2=new THREE.SphereGeometry(.05,8,6);leafG2.scale(.35,1.5,.1);
@@ -262,6 +264,8 @@ const OBS=[];
       for(let n=0;n<70;n++){const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(r()*6,r()*6,r()*6));lv.push(leafG2.clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(cx+(r()-.5)*.55,cy+(r()-.5)*.45,cz+(r()-.5)*.55),q,new THREE.Vector3(1,1,1))))}}
     g.add(new THREE.Mesh(merge(br),trunkM),new THREE.Mesh(merge(lv),olM));OBS.push([x,z,.6])});
 }
+// 가운데 큰 꽃병 하나
+bouquet(0,0,mid,2.6,101);OBS.push([0,mid,.6]);
 // 아치형 입구 (문 없이 뚫린 입구, 흰 몰딩 마감)
 {const revM=new THREE.MeshStandardMaterial({color:0xfbefe6,roughness:.6,side:THREE.DoubleSide});
   [-1,1].forEach(sd=>box(.02,DH,WT,revM,sd*(DW/2-.01),DH/2,Z0+WT/2));
