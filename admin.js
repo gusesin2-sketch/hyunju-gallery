@@ -100,7 +100,18 @@ const HALL=19,cnt=h=>list.filter(p=>p.hall===h).length;
 // 관이 정해지지 않은 그림은 앞 관부터 빈자리에 채워 넣음 (전시 화면과 같은 규칙)
 function normalize(){const n={};list.forEach(p=>{const h=p.hall|0;if(h>=1&&h<=50&&(n[h]||0)<HALL){p.hall=h;n[h]=(n[h]||0)+1}else p.hall=0});
   list.forEach(p=>{if(p.hall)return;let k=1;while((n[k]||0)>=HALL)k++;p.hall=k;n[k]=(n[k]||0)+1})}
+let hc=1,hcSha=null;
+async function loadHalls(){try{const r=await api('/contents/paintings/halls.json?ref='+BR);hcSha=r.sha;hc=Math.max(1,JSON.parse(b64d(r.content)).count|0)}catch(e){if(e.status===404){hcSha=null;hc=1}else throw e}}
+async function saveHalls(n){const r=await api('/contents/paintings/halls.json',{method:'PUT',body:JSON.stringify({message:n+'관 추가',branch:BR,content:b64e(JSON.stringify({count:n})+'\n'),...(hcSha?{sha:hcSha}:{})})});hcSha=r.content.sha;hc=n;if(window.hgSetHalls)window.hgSetHalls(n)}
+// "관 추가하기"(시작 화면): 관 개수를 하나 늘림 → 시작 화면과 그림 관리에 새 관이 함께 생김
+window.hgAddHall=async btn=>{
+  if(!ls.get(KEY)){mode='art';adm.hidden=false;return setup()}
+  if(busy)return;busy=true;const old=btn&&btn.textContent;if(btn){btn.textContent='만드는 중…';btn.disabled=true}
+  try{await load();await loadHalls();const n=Math.max(hc,...list.map(p=>p.hall))+1;await saveHalls(n);cur=n}
+  catch(e){mode='art';adm.hidden=false;body.innerHTML=`<div class="msg">${esc(errText(e))}</div>`;if(btn){btn.textContent=old;btn.disabled=false}}
+  finally{busy=false}};
 async function load(){
+  try{await loadHalls()}catch(e){}
   try{const r=await api('/contents/paintings/list.json?ref='+BR);sha=r.sha;list=JSON.parse(b64d(r.content));if(!Array.isArray(list))list=[];normalize()}
   catch(e){if(e.status===404){sha=null;list=[]}else throw e}
 }
@@ -168,7 +179,7 @@ async function render(okMsg){
   if(!ls.get(KEY))return setup();
   body.innerHTML='<div class="msg">불러오는 중…</div>';
   try{await load()}catch(e){body.innerHTML=`<div class="msg">${esc(errText(e))}</div><button class="sm" id="reTok">열쇠 다시 넣기</button>`;body.querySelector('#reTok').onclick=()=>{ls.set(KEY,'');setup()};return}
-  const top=Math.max(0,...list.map(p=>p.hall)),T=Math.max(3,top>=3?top+1:3,cur);
+  const top=Math.max(0,...list.map(p=>p.hall)),T=Math.max(1,hc,top,cur);
   const tabs=adm.querySelector('#tabs');tabs.innerHTML='';
   for(let h=1;h<=T;h++){const b=document.createElement('button');b.className=h===cur?'on':'';b.innerHTML=`${h}관<small>${cnt(h)}/${HALL}</small>`;b.onclick=()=>{if(busy)return;cur=h;render()};tabs.append(b)}
   const idx=list.map((p,i)=>p.hall===cur?i:-1).filter(i=>i>=0),full=idx.length>=HALL;

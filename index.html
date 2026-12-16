@@ -21,7 +21,8 @@ body{font-family:'Gowun Batang',serif;color:#f4ede2}
 #menu{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:8;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:16px;border-radius:18px;background:#fdf8f4d9;box-shadow:0 10px 30px #7a4a4226;color:#7a4a42;max-height:90vh;overflow:auto;transition:opacity .6s,transform .6s}
 #menu.gone{opacity:0;pointer-events:none;transform:translate(30px,-50%)}
 #menu .mh{font:16px/1.45 'Gowun Batang',serif;text-align:center;margin-bottom:2px}
-#menu .mbs{display:grid;gap:9px}
+#menu .mbs{display:grid;gap:9px}#menu .mbs.two{grid-template-columns:1fr 1fr}#menu .mbs.two .addh{grid-column:1/-1}
+#menu button.addh{min-height:44px;border-style:dashed;background:transparent;font-size:16px;font-family:system-ui,sans-serif}
 #menu button{min-width:140px;min-height:56px;align-items:center !important;line-height:1;border:1.5px solid #d9b8a8;border-radius:14px;background:#fff;color:#7a4a42;font-family:'Gowun Batang',serif;cursor:pointer;display:flex;align-items:baseline;justify-content:center;gap:10px}
 #menu button b{font-size:24px;line-height:1;display:block}#menu button span{font-size:14px;opacity:.75}
 #menu button:focus-visible{outline:2px solid #b9786c}
@@ -119,11 +120,13 @@ try{ART=await loadArt(await (await fetch('paintings/list.json',{cache:'no-cache'
 if(ART.length&&!ART[0].im)ART=[];
 
 // 그림마다 정해 둔 관(hall)에 걸고, 관이 정해지지 않은 그림은 앞 관부터 빈자리에 채움 (관마다 최대 19점)
-const HALL=19;let HG=[],halls=1;
+const HALL=19;let HG=[],halls=1,HC=1;
+// 관 개수: paintings/halls.json = {"count":3} (시작 화면의 "관 추가하기"로 늘어남)
+try{const j=await (await fetch('paintings/halls.json',{cache:'no-cache'})).json();HC=Math.max(1,Math.min(50,j.count|0))}catch(e){}
 function group(all){HG=[];const room=h=>(HG[h]=HG[h]||[]).length<HALL;
   all.forEach(d=>{const h=(d.hall|0)-1;if(h>=0&&h<50&&room(h))HG[h].push(d)});
   all.forEach(d=>{const h=(d.hall|0)-1;if(h>=0&&h<50&&HG[h].includes(d))return;let k=0;while(!room(k))k++;HG[k].push(d)});
-  for(let h=0;h<HG.length;h++)HG[h]=HG[h]||[];halls=Math.max(1,HG.length);if(!HG[0])HG[0]=[]}
+  halls=Math.max(1,HC,HG.length);for(let h=0;h<halls;h++)HG[h]=HG[h]||[]}
 group(ART);
 
 function tex(w,h,f){const cv=document.createElement('canvas');cv.width=w;cv.height=h;f(cv.getContext('2d'),w,h);const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;return t}
@@ -461,8 +464,12 @@ function texts(){drawSign();labelMeshes.forEach((m,i)=>{drawLabel(i);m.material[
 const menu=document.createElement('div');menu.id='menu';
 menu.innerHTML='<div class="mh">관람하실 전시관을<br>골라 입장하세요</div><div class="mbs"></div>';
 function buildMenu(){const box=menu.querySelector('.mbs');box.innerHTML='';
-  for(let h=0;h<halls;h++){if(!HG[h].length&&h)continue;const b=document.createElement('button');b.innerHTML='<b></b>';
-    b.querySelector('b').textContent=(h+1)+'관';b.onclick=()=>enter(h);box.appendChild(b)}}
+  for(let h=0;h<halls;h++){const b=document.createElement('button');b.innerHTML='<b></b>';
+    b.querySelector('b').textContent=(h+1)+'관';b.onclick=()=>enter(h);box.appendChild(b)}
+  box.classList.toggle('two',halls>4);
+  const ad=document.createElement('button');ad.className='addh';ad.textContent='＋ 관 추가하기';ad.onclick=()=>{if(window.hgAddHall)window.hgAddHall(ad)};box.appendChild(ad)}
+// 관 개수가 바뀌면 시작 화면 버튼을 다시 만듦 (그림 관리와 같은 정보)
+window.hgSetHalls=n=>{HC=Math.max(1,n|0);halls=Math.max(1,HC,HG.length);for(let h=0;h<halls;h++)HG[h]=HG[h]||[];buildMenu()};
 buildMenu();
 $('app').appendChild(menu);
 const exitTip=document.createElement('div');exitTip.id='exitTip';exitTip.textContent='입구를 누르면 밖으로 나가요';$('app').appendChild(exitTip);
@@ -481,7 +488,7 @@ Promise.race([Promise.all(['150px "Nanum Brush Script"','170px "Great Vibes"','7
 try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));
 </script>
-<script src="admin.js?v=27"></script>
+<script src="admin.js?v=28"></script>
 <script src="music.js?v=5"></script>
 </body>
 </html>
