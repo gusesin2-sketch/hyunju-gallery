@@ -149,7 +149,7 @@ async function render(okMsg){
      <img src="paintings/${encodeURIComponent(p.file)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
      <div><input type="text" class="t" value="${esc(p.title||'')}" aria-label="제목"><input type="text" class="a" value="${esc(p.artist||'')}" aria-label="작가">
      <div class="acts"><button class="sm up" ${n?'':'disabled'} aria-label="앞으로">↑</button><button class="sm dn" ${n<idx.length-1?'':'disabled'} aria-label="뒤로">↓</button><button class="sm sv">수정 저장</button><select class="mv" aria-label="다른 관으로 옮기기">${opts(cur)}</select><button class="sm del">내리기</button></div></div></div>`}).join('')}</div>
-  <p class="note" style="margin-top:20px">관마다 15점까지 걸 수 있어요. 목록 순서대로 왼쪽 벽 → 정면 벽 → 오른쪽 벽에 5점씩 걸리고, 시작 화면에서 관을 골라 입장해요. <button class="sm" id="out">이 폰에서 열쇠 지우기</button></p>`;
+  <p class="note" style="margin-top:20px"><button class="sm" id="out">이 폰에서 열쇠 지우기</button></p>`;
   const f=body.querySelector('#file'),pv=body.querySelector('#pv');let picked=null;
   if(f)f.onchange=()=>{picked=f.files[0];if(!picked)return;pv.innerHTML='';const im=document.createElement('img');im.src=URL.createObjectURL(picked);pv.append(im,document.createTextNode('다른 그림을 고르려면 다시 눌러요'))};
   if(!full)body.querySelector('#add').onclick=e=>{
