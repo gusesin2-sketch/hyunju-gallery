@@ -9,7 +9,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const st=document.createElement('style');
 st.textContent=`
 #view{z-index:10}
-#gear{position:fixed;top:10px;left:10px;z-index:5;width:44px;height:44px;border:0;border-radius:50%;background:#ffffff55;color:#8a5a52;font-size:22px;opacity:.55;cursor:pointer}
+#gear{position:fixed;top:10px;left:10px;z-index:5;width:44px;height:44px;border:0;border-radius:50%;background:#ffffff55;color:#8a5a52;font-size:22px;opacity:.7;cursor:pointer;display:grid;place-items:center;padding:0}
 #adm{position:fixed;inset:0;z-index:20;background:#3a221e66;display:flex;align-items:flex-end;justify-content:center;font:16px/1.5 system-ui,sans-serif;color:#3d2a26;touch-action:pan-y;user-select:text;-webkit-user-select:text}
 #adm[hidden]{display:none}
 #adm .card{background:#fdf8f4;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px 28px;box-shadow:0 -10px 40px #0003}
@@ -34,7 +34,7 @@ st.textContent=`
 `;
 document.head.appendChild(st);
 
-const gear=document.createElement('button');gear.id='gear';gear.setAttribute('aria-label','그림 관리');gear.textContent='⚙';
+const gear=document.createElement('button');gear.id='gear';gear.setAttribute('aria-label','그림 추가·관리');gear.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="15" height="13" rx="1.5"/><path d="M2.5 14l4-4 3.5 3.5 2.5-2.5 5 5"/><circle cx="7" cy="8" r="1.3"/><path d="M19.5 15v6M16.5 18h6"/></svg>';
 const adm=document.createElement('div');adm.id='adm';adm.hidden=true;adm.innerHTML='<div class="card"><h2>그림 관리 <button class="x" aria-label="닫기">×</button></h2><div id="admBody"></div></div>';
 (document.getElementById('app')||document.body).append(gear);document.body.append(adm);
 const body=adm.querySelector('#admBody');

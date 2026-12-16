@@ -6,7 +6,7 @@
 <title>현주's Gallery</title>
 <meta name="claude:search" content="A walkable 3D art gallery for a phone. Drag on the left side to walk down a gallery hall and on the right side to look around; tap a framed painting on the wall to see it enlarged with its title and artist in the corner. Each painting has a small wall label with its title and artist. Warm blush plaster walls with white wainscoting and gold trim, gold frames, globe pendant lights, flower bouquets in white vases and a polished cream marble floor with a rose marble border, like a small museum or virtual exhibition room.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#eadbd2">
+<meta name="theme-color" content="#cfb3a6">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#eadbd2;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfb3a6;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body{font-family:'Gowun Batang',serif;color:#f4ede2}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #menu{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:8;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:16px;border-radius:18px;background:#fdf8f4d9;box-shadow:0 10px 30px #7a4a4226;color:#7a4a42;max-height:90vh;overflow:auto;transition:opacity .6s,transform .6s}
@@ -29,12 +29,12 @@ body{font-family:'Gowun Batang',serif;color:#f4ede2}
 #exitTip{position:fixed;left:16px;right:16px;bottom:22px;z-index:6;text-align:center;font:15px/1.5 system-ui,sans-serif;color:#f4ede2;text-shadow:0 1px 6px #000c;opacity:0;pointer-events:none;transition:opacity .5s}#exitTip.on{opacity:1}
 #app{position:fixed;left:0;top:0;width:100vw;height:100vh;overflow:hidden}
 @media (orientation:portrait){#app{width:100vh;height:100vw;transform:rotate(90deg) translateY(-100%);transform-origin:0 0}}
-#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(90,45,40,.22) 100%)}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(60,30,25,.32) 100%)}
 #hint{position:fixed;bottom:22px;left:16px;right:16px;text-align:center;font:15px/1.5 system-ui,sans-serif;pointer-events:none;transition:opacity .8s;text-shadow:0 1px 6px #000c}
 #hint.off{opacity:0}
 #joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid #fff7;background:#0003;display:none;pointer-events:none}
 #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fffc}
-#load{position:fixed;inset:0;display:grid;place-items:center;background:#eadbd2;color:#7a4a45;font-size:18px;transition:opacity .5s}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#cfb3a6;color:#7a4a45;font-size:18px;transition:opacity .5s}
 #view{position:fixed;inset:0;background:#100f0df4;display:none;align-items:center;justify-content:center;opacity:0;transition:opacity .3s;overflow:hidden}
 #view.on{display:flex}
 #view.show{opacity:1}
@@ -119,18 +119,18 @@ function tex(w,h,f){const cv=document.createElement('canvas');cv.width=w;cv.heig
 
 const cvs=$('c'),renderer=new THREE.WebGLRenderer({canvas:cvs,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;
-const scene=new THREE.Scene();const BG=0xeadbd2;scene.background=new THREE.Color(BG);scene.fog=new THREE.Fog(BG,26,70);
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
+const scene=new THREE.Scene();const BG=0xcfb3a6;scene.background=new THREE.Color(BG);scene.fog=new THREE.Fog(BG,26,70);
 const cam=new THREE.PerspectiveCamera(68,1,.1,100);cam.rotation.order='YXZ';
-scene.add(new THREE.HemisphereLight(0xfff7ee,0x9a7a68,1.1));
-const sun=new THREE.DirectionalLight(0xfff0dc,.45);sun.position.set(1,6,4);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xfff1e2,0x5e4338,.72));
+const sun=new THREE.DirectionalLight(0xffe9cf,.38);sun.position.set(1,6,4);scene.add(sun);
 
 // 정사각형 전시실: 입구 벽을 뺀 3면에 5점씩 (한 관에 15점)
 const RW=18,RH=5.4,GAP=3.3,PER=5,Z0=2.5,L=RW-Z0,CY=1.85,OUT=11;
 const len=L+Z0,mid=(Z0-L)/2;
 const plane=(w,h,m)=>new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);
 // 벽: 은은한 회반죽 질감 + 위아래로 살짝 어두워지는 그늘
-const wallTex=(rep)=>{const t=tex(512,512,(g,w,h)=>{g.fillStyle='#e9c6b9';g.fillRect(0,0,w,h);
+const wallTex=(rep)=>{const t=tex(512,512,(g,w,h)=>{g.fillStyle='#c3a294';g.fillRect(0,0,w,h);
   for(let n=0;n<5000;n++){g.fillStyle=Math.random()<.5?'rgba(255,255,255,.02)':'rgba(120,60,50,.02)';g.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*5,2+Math.random()*5)}
   const s=g.createLinearGradient(0,0,0,h);s.addColorStop(0,'rgba(90,40,30,.12)');s.addColorStop(.18,'rgba(0,0,0,0)');s.addColorStop(.85,'rgba(0,0,0,0)');s.addColorStop(1,'rgba(90,40,30,.1)');g.fillStyle=s;g.fillRect(0,0,w,h)});
   t.wrapS=THREE.RepeatWrapping;t.repeat.set(rep,1);return t};
@@ -144,7 +144,7 @@ const marble=(base,vein,grout)=>tex(1024,1024,(g,w,h)=>{g.fillStyle=base;g.fillR
     [[`blur(3px)`,wd*4,.1],['none',wd,.32]].forEach(([f,lw,al])=>{g.filter=f;g.strokeStyle=vein;g.lineWidth=lw;g.globalAlpha=al;g.beginPath();pts.forEach(([px,py],k)=>g[k?'lineTo':'moveTo'](px,py));g.stroke()})};
   for(let n=0;n<7;n++)vein(r()*w,-20,.5+r()*.6,140,1+r()*.8);
   g.filter='none';g.globalAlpha=1;if(grout){g.fillStyle=grout;g.fillRect(0,0,w,2);g.fillRect(0,0,2,h);g.fillRect(0,h/2-1,w,2);g.fillRect(w/2-1,0,2,h)}});
-const floorT=marble('#e2d3c8','#8f7064','rgba(165,128,98,.7)');floorT.wrapS=floorT.wrapT=THREE.RepeatWrapping;floorT.repeat.set(len/2.4,(RW-1)/2.4);floorT.anisotropy=8;
+const floorT=marble('#ddcfc1','#86695a','rgba(140,108,85,.75)');floorT.wrapS=floorT.wrapT=THREE.RepeatWrapping;floorT.repeat.set(len/2.4,(RW-1)/2.4);floorT.anisotropy=8;
 const cubeRT=new THREE.WebGLCubeRenderTarget(256,{encoding:THREE.sRGBEncoding,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}),cubeCam=new THREE.CubeCamera(.1,60,cubeRT);
 const floorM=new THREE.MeshStandardMaterial({map:floorT,roughness:.06,metalness:0,envMap:cubeRT.texture,envMapIntensity:.45});
 const floor=plane(len,RW-1,floorM);floor.rotation.set(-Math.PI/2,0,Math.PI/2);floor.position.set(0,0,mid);scene.add(floor);
@@ -152,7 +152,7 @@ const bordT=marble('#c4968a','#8f665c',null);bordT.wrapS=bordT.wrapT=THREE.Repea
 const bordM=new THREE.MeshStandardMaterial({map:bordT,roughness:.08,envMap:cubeRT.texture,envMapIntensity:.9});
 [-1,1].forEach(sd=>{const b=plane(len,.5,bordM);b.rotation.set(-Math.PI/2,0,Math.PI/2);b.position.set(sd*(RW/2-.25),0,mid);scene.add(b)});
 [-L+.25,Z0-.25].forEach(z=>{const b=plane(RW-1,.5,bordM);b.rotation.x=-Math.PI/2;b.position.set(0,.001,z);scene.add(b)});
-const ceil=plane(RW,len,new THREE.MeshStandardMaterial({color:0xf8f2ec,roughness:1}));ceil.rotation.x=Math.PI/2;ceil.position.set(0,RH,mid);scene.add(ceil);
+const ceil=plane(RW,len,new THREE.MeshStandardMaterial({color:0xf3e8dc,roughness:1}));ceil.rotation.x=Math.PI/2;ceil.position.set(0,RH,mid);scene.add(ceil);
 [[-RW/2,Math.PI/2],[RW/2,-Math.PI/2]].forEach(([x,ry])=>{const w=plane(len,RH,wallM);w.rotation.y=ry;w.position.set(x,RH/2,mid);scene.add(w)});
 const back=plane(RW,RH,endM);back.position.set(0,RH/2,-L);scene.add(back);
 const DW=2.5,DH=2.55,WT=.3,AR=DW/2;
@@ -165,8 +165,8 @@ const DW=2.5,DH=2.55,WT=.3,AR=DW/2;
 const trimM=new THREE.MeshStandardMaterial({color:0xece6da,roughness:.6});
 const box=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);scene.add(o)};
 // 장식: 흰 판벽과 금색 몰딩
-const wainM=new THREE.MeshStandardMaterial({color:0xfff4ea,roughness:.7}),goldM=new THREE.MeshStandardMaterial({color:0xd3ab6a,roughness:.35,metalness:.3,emissive:0x3a2608});
-const capM=new THREE.MeshStandardMaterial({color:0xfbefe6,roughness:.6});
+const wainM=new THREE.MeshStandardMaterial({color:0xf3e5d6,roughness:.7}),goldM=new THREE.MeshStandardMaterial({color:0xd3ab6a,roughness:.35,metalness:.3,emissive:0x3a2608});
+const capM=new THREE.MeshStandardMaterial({color:0xf7ecdf,roughness:.6});
 [-1,1].forEach(sd=>{box(.04,.78,len,wainM,sd*(RW/2-.02),.39,mid);box(.07,.05,len,capM,sd*(RW/2-.035),.8,mid);box(.1,.14,len,wainM,sd*(RW/2-.05),RH-.07,mid)});
 box(RW,.78,.04,wainM,0,.39,-L+.02);box(RW,.05,.07,capM,0,.8,-L+.035);box(RW,.14,.1,wainM,0,RH-.07,-L+.05);
 {const pw=(RW-DW)/2-.2;[-1,1].forEach(sd=>{const x=sd*(DW/2+.2+pw/2);box(pw,.78,.04,wainM,x,.39,Z0-.02);box(pw,.05,.07,capM,x,.8,Z0-.035)});box(RW,.14,.1,wainM,0,RH-.07,Z0-.05)}
@@ -226,10 +226,9 @@ const crysM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.04,metalne
   for(let k=0;k<16;k++){const a=k/16*Math.PI*2;for(let d=0;d<6;d++)crys.push(bead.clone().translate(Math.cos(a)*(.2-d*.02),Y-.36-d*.05,Math.sin(a)*(.2-d*.02)))}
   crys.push(dropG.clone().scale(2,2,2).translate(0,Y-.72,0));
   ch.add(new THREE.Mesh(merge(arms),goldM),new THREE.Mesh(merge(cand),candleM),new THREE.Mesh(merge(flames),flameM),new THREE.Mesh(merge(crys),crysM));
-  const pl=new THREE.PointLight(0xffe2bf,1.2,26,1.3);pl.position.set(0,Y+.2,mid);scene.add(pl)}
+  const pl=new THREE.PointLight(0xffdcb0,1.6,28,1.2);pl.position.set(0,Y+.2,mid);scene.add(pl)}
 const plinthM=new THREE.MeshStandardMaterial({color:0xdcaea4,roughness:.6});
 const plinth=(x,z)=>{box(.5,.85,.5,plinthM,x,.425,z);box(.54,.03,.54,goldM,x,.86,z);bouquet(x,.875,z,1.25,Math.round(x*10+z*7))};
-plinth(-(RW/2-.45),Z0-.45);plinth(-(RW/2-.45),-L+.45);plinth(RW/2-.45,-L+.45);plinth(RW/2-.45,Z0-.45);
 // 바닥 꾸밈 (부딪히지 않게 OBS에 등록)
 const OBS=[];
 {// 바닥 대리석 상감 무늬 (가운데 꽃병 아래)
@@ -253,16 +252,6 @@ const OBS=[];
     const r=rng(9);g.globalCompositeOperation='source-atop';g.strokeStyle='rgba(140,110,100,.12)';g.lineWidth=2;for(let n=0;n<10;n++){let x=r()*w,y=0,a=1+r()*.5;g.beginPath();g.moveTo(x,y);for(let k=0;k<200;k++){a+=(r()-.5)*.3;x+=Math.cos(a)*12;y+=Math.sin(a)*12;g.lineTo(x,y)}g.stroke()}g.globalCompositeOperation='source-over'});
   medT.anisotropy=8;
   const md=plane(7,7,new THREE.MeshStandardMaterial({map:medT,transparent:true,roughness:.08,envMap:cubeRT.texture,envMapIntensity:.45}));md.rotation.x=-Math.PI/2;md.position.set(0,.004,mid);scene.add(md);
-  // 모서리 큰 화분 (올리브 나무)
-  const potM=new THREE.MeshStandardMaterial({color:0xe9dcd2,roughness:.5}),trunkM=new THREE.MeshStandardMaterial({color:0x8a6a50,roughness:.9}),olM=new THREE.MeshStandardMaterial({color:0x8fa889,roughness:.8,side:THREE.DoubleSide});
-  const leafG2=new THREE.SphereGeometry(.05,8,6);leafG2.scale(.35,1.5,.1);
-  [[-(RW/2-1.3),Z0-.7],[RW/2-1.3,Z0-.7]].forEach(([x,z],k)=>{const r=rng(200+k),g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
-    const pot=new THREE.Mesh(new THREE.LatheGeometry([[0,0],[.26,0],[.3,.05],[.34,.55],[.37,.6],[0,.6]].map(([a,b])=>new THREE.Vector2(a,b)),36),potM);g.add(pot);
-    const tr=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,1.3,8),trunkM);tr.position.y=1.2;g.add(tr);
-    const lv=[],br=[];for(let c=0;c<7;c++){const cx=(r()-.5)*.7,cy=1.75+r()*.7,cz=(r()-.5)*.7;
-      br.push(new THREE.CylinderGeometry(.012,.018,.5,6).translate(0,.25,0).applyMatrix4(new THREE.Matrix4().lookAt(new THREE.Vector3(),new THREE.Vector3(cx,cy-1.6,cz),new THREE.Vector3(0,1,0)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2))).translate(0,1.6,0));
-      for(let n=0;n<70;n++){const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(r()*6,r()*6,r()*6));lv.push(leafG2.clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(cx+(r()-.5)*.55,cy+(r()-.5)*.45,cz+(r()-.5)*.55),q,new THREE.Vector3(1,1,1))))}}
-    g.add(new THREE.Mesh(merge(br),trunkM),new THREE.Mesh(merge(lv),olM));OBS.push([x,z,.6])});
 }
 // 가운데 큰 꽃병 하나
 bouquet(0,0,mid,2.6,101);OBS.push([0,mid,.6]);
@@ -280,9 +269,9 @@ bouquet(0,0,mid,2.6,101);OBS.push([0,mid,.6]);
 box(DW,.02,WT+.04,capM,0,.01,Z0+WT/2);
 // 바깥 로비 (시작 화면에서 보이는 입구 바깥)
 {const oz=Z0+WT,ol=OUT,om=oz+ol/2;
-  const oT=marble('#e2d3c8','#8f7064','rgba(165,128,98,.7)');oT.wrapS=oT.wrapT=THREE.RepeatWrapping;oT.repeat.set(RW/2.4,ol/2.4);
+  const oT=marble('#ddcfc1','#86695a','rgba(140,108,85,.75)');oT.wrapS=oT.wrapT=THREE.RepeatWrapping;oT.repeat.set(RW/2.4,ol/2.4);
   const of=plane(RW,ol,new THREE.MeshStandardMaterial({map:oT,roughness:.1,envMap:cubeRT.texture,envMapIntensity:.35}));of.rotation.x=-Math.PI/2;of.position.set(0,0,om);scene.add(of);
-  const oc=plane(RW,ol,new THREE.MeshStandardMaterial({color:0xf8f2ec,roughness:1}));oc.rotation.x=Math.PI/2;oc.position.set(0,RH,om);scene.add(oc);
+  const oc=plane(RW,ol,new THREE.MeshStandardMaterial({color:0xf3e8dc,roughness:1}));oc.rotation.x=Math.PI/2;oc.position.set(0,RH,om);scene.add(oc);
   [-1,1].forEach(sd=>{const w=plane(ol,RH,new THREE.MeshStandardMaterial({map:wallTex(ol/3),roughness:.95}));w.rotation.y=-sd*Math.PI/2;w.position.set(sd*RW/2,RH/2,om);scene.add(w);
     box(.04,.78,ol,wainM,sd*(RW/2-.02),.39,om);box(.07,.05,ol,capM,sd*(RW/2-.035),.8,om)});
   const bw=plane(RW,RH,new THREE.MeshStandardMaterial({map:wallTex(RW/3),roughness:.95}));bw.rotation.y=Math.PI;bw.position.set(0,RH/2,oz+ol);scene.add(bw);
@@ -291,18 +280,18 @@ box(DW,.02,WT+.04,capM,0,.01,Z0+WT/2);
   box(RW,.24,.26,capM,0,RH-.32,oz+.13);box(RW,.06,.32,capM,0,RH-.17,oz+.16);
   [-1,1].forEach(sd=>{const pm=new THREE.MeshStandardMaterial({color:0xdcaea4,roughness:.6});box(.7,.6,.7,pm,sd*2.25,.3,oz+.8);bouquet(sd*2.25,.6,oz+.8,1.8,sd>0?31:47)});
   [-1,1].forEach(sd=>bouquet(sd*(RW/2-.6),0,oz+.6,2.2,sd>0?53:61));
-  const ol2=new THREE.PointLight(0xffe6c8,.8,14,1.5);ol2.position.set(0,RH-.6,oz+4);scene.add(ol2);
+  const ol2=new THREE.PointLight(0xffdcb0,1.1,16,1.3);ol2.position.set(0,RH-.6,oz+4);scene.add(ol2);
 }
 const signCv=document.createElement('canvas');signCv.width=1400;signCv.height=360;const signT=new THREE.CanvasTexture(signCv);signT.encoding=THREE.sRGBEncoding;
 function drawSign(){const g=signCv.getContext('2d'),w=1400;g.clearRect(0,0,w,360);
   g.font='150px "Nanum Brush Script",cursive';const kw=g.measureText('현주').width;g.font='170px "Great Vibes",cursive';const ew=g.measureText("'s Gallery").width;
-  let x=(w-kw-ew)/2;const gr=g.createLinearGradient(0,60,0,260);gr.addColorStop(0,'#e7b49c');gr.addColorStop(.5,'#c4876b');gr.addColorStop(1,'#93584a');
-  g.fillStyle=gr;g.shadowColor='rgba(120,60,40,.25)';g.shadowBlur=10;g.shadowOffsetY=3;
+  let x=(w-kw-ew)/2;const gr=g.createLinearGradient(0,60,0,260);gr.addColorStop(0,'#fff6e6');gr.addColorStop(.5,'#f1dcb4');gr.addColorStop(1,'#d9b98a');
+  g.fillStyle=gr;g.shadowColor='rgba(70,35,25,.45)';g.shadowBlur=12;g.shadowOffsetY=4;
   g.font='150px "Nanum Brush Script",cursive';g.fillText('현주',x,220);g.font='170px "Great Vibes",cursive';g.fillText("'s Gallery",x+kw+6,220);signT.needsUpdate=true}
 // 간판: 바깥 입구 위
 const sign=plane(4.3,1.1,new THREE.MeshBasicMaterial({transparent:true,map:signT}));sign.position.set(0,DH+AR+.85,Z0+WT+.02);scene.add(sign);
 
-const glow=tex(256,256,(g,w)=>{const r=g.createRadialGradient(w/2,w*.42,0,w/2,w/2,w/2);r.addColorStop(0,'rgba(255,236,210,.28)');r.addColorStop(.55,'rgba(255,236,210,.09)');r.addColorStop(1,'rgba(255,236,200,0)');g.fillStyle=r;g.fillRect(0,0,w,w)});
+const glow=tex(256,256,(g,w)=>{const r=g.createRadialGradient(w/2,w*.42,0,w/2,w/2,w/2);r.addColorStop(0,'rgba(255,226,185,.5)');r.addColorStop(.55,'rgba(255,226,185,.09)');r.addColorStop(1,'rgba(255,236,200,0)');g.fillStyle=r;g.fillRect(0,0,w,w)});
 const glowM=new THREE.MeshBasicMaterial({map:glow,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
 const frameM=goldM;
 const matM=new THREE.MeshStandardMaterial({color:0xf5f1e8,roughness:.9});
@@ -409,7 +398,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   }else if(walk){walk.t=Math.min(1,walk.t+dt/walk.d);const e=walk.t<.5?2*walk.t*walk.t:1-(-2*walk.t+2)**2/2;
     cam.position.lerpVectors(walk.a,walk.b,e);bob+=dt*7*Math.sin(Math.PI*walk.t);cam.position.y=1.6+Math.sin(bob)*.015;yaw=tyaw=0;pitch=tpitch=0;
     if(walk.t>=1){walk=null;mode='in';vx=vz=0;hint.classList.remove('off')}}
-  if(mode==='in'){const near=cam.position.z>Z0-5.5&&Math.cos(yaw)<-.6;if(near!==exitShown){exitShown=near;exitTip.classList.toggle('on',near)}}
+  if(mode==='in'){const ddx=-cam.position.x,ddz=Z0-cam.position.z,dd=Math.hypot(ddx,ddz),near=dd<4.5&&(-Math.sin(yaw)*ddx-Math.cos(yaw)*ddz)/dd>.9;if(near!==exitShown){exitShown=near;exitTip.classList.toggle('on',near)}}
   cam.rotation.set(pitch,yaw,0);renderer.render(scene,cam);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
