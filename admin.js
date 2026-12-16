@@ -25,6 +25,7 @@ st.textContent=`
 #adm .row input{margin:2px 0 6px;padding:8px 10px}
 #adm .acts{display:flex;gap:6px;flex-wrap:wrap}
 #adm .del{color:#a4423a}
+#adm .alt{display:flex;align-items:center;justify-content:center;margin:-2px 0 12px;font-size:14px;cursor:pointer}
 #adm .acts[hidden]{display:none}
 #adm .ask{margin-top:4px}
 #adm .ask span{display:block;font-size:15px;color:#6b4740;margin-bottom:8px;font-weight:600}
@@ -153,6 +154,7 @@ async function render(okMsg){
   <h3>${cur}관에 새 그림 걸기</h3>
   ${full?`<p class="note">${cur}관은 15점이 다 찼어요. 위에서 다른 관을 골라주세요.</p>`:`
   <label class="pick"><input type="file" accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp" id="file" hidden><span id="pv">여기를 눌러 폰에서 그림을 골라요</span></label>
+  <label class="sm alt"><input type="file" id="file2" hidden>사진이 안 보이면: 다운로드·파일에서 찾기</label>
   <input type="text" id="nt" placeholder="그림 제목">
   <input type="text" id="na" placeholder="작가 이름" value="${esc(ls.get(AKEY)||'현주')}">
   <button class="btn" id="add">벽에 걸기</button>`}
@@ -165,7 +167,9 @@ async function render(okMsg){
      <div><input type="text" class="t" value="${esc(p.title||'')}" aria-label="제목"><input type="text" class="a" value="${esc(p.artist||'')}" aria-label="작가">
      <div class="acts"><button class="sm up" ${n?'':'disabled'} aria-label="앞으로">↑</button><button class="sm dn" ${n<idx.length-1?'':'disabled'} aria-label="뒤로">↓</button><button class="sm sv">수정 저장</button><select class="mv" aria-label="다른 관으로 옮기기">${opts(cur)}</select><button class="sm del">내리기</button></div></div></div>`}).join('')}</div>
   <p class="note" style="margin-top:20px"><button class="sm" id="out">이 폰에서 열쇠 지우기</button></p>`;
-  const f=body.querySelector('#file'),pv=body.querySelector('#pv');let picked=null;
+  const f=body.querySelector('#file'),f2=body.querySelector('#file2'),pv=body.querySelector('#pv');let picked=null;
+  // 사진 앱에 안 뜨는 그림(다운로드 폴더 등)은 파일 앱에서 고를 수 있게
+  if(f2)f2.onchange=()=>{f.files=f2.files;f.onchange()};
   if(f)f.onchange=()=>{picked=f.files[0];if(!picked)return;pv.innerHTML='';const im=document.createElement('img');im.src=URL.createObjectURL(picked);pv.append(im,document.createTextNode('다른 그림을 고르려면 다시 눌러요'))};
   if(!full)body.querySelector('#add').onclick=e=>{
     const t=body.querySelector('#nt').value.trim(),a=body.querySelector('#na').value.trim(),m=body.querySelector('.msg');
