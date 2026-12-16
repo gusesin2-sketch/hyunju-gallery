@@ -36,7 +36,7 @@ document.head.appendChild(st);
 
 const gear=document.createElement('button');gear.id='gear';gear.setAttribute('aria-label','그림 관리');gear.textContent='⚙';
 const adm=document.createElement('div');adm.id='adm';adm.hidden=true;adm.innerHTML='<div class="card"><h2>그림 관리 <button class="x" aria-label="닫기">×</button></h2><div id="admBody"></div></div>';
-document.body.append(gear,adm);
+(document.getElementById('app')||document.body).append(gear);document.body.append(adm);
 const body=adm.querySelector('#admBody');
 ['pointerdown','pointermove','pointerup','touchstart','touchmove','wheel'].forEach(t=>adm.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
 gear.addEventListener('click',()=>{adm.hidden=false;render()});
