@@ -379,36 +379,64 @@ function hang(h){
 }
 
 // 귀여운 여성 캐릭터 (3인칭: 왼쪽을 끌면 캐릭터가 걷고, 화면은 뒤에서 따라감)
-function makeGirl(){const g=new THREE.Group(),M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.6,...o});
-  const skin=M(0xffe1d0,{roughness:.55}),hair=M(0x5b3a2f,{roughness:.5}),dress=M(0xf3a6b8),white=M(0xfff8f4),shoe=M(0x9a4f5a,{roughness:.4}),eye=M(0x2a1c19,{roughness:.2}),bow=M(0xe86f88),blush=new THREE.MeshBasicMaterial({color:0xff9fb0,transparent:true,opacity:.55});
+function makeGirl(){const g=new THREE.Group(),M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.6,...o}),R=rng(77);
+  const skin=M(0xffe3d3,{roughness:.55}),hair=M(0x6a4033,{roughness:.45}),hair2=M(0x7a4c3c,{roughness:.45}),dress=M(0xf3a6b8),white=M(0xfffaf6),shoe=M(0xb4546a,{roughness:.35}),eye=M(0x2a1c19,{roughness:.15}),bow=M(0xe86f88),blush=new THREE.MeshBasicMaterial({color:0xff9fb0,transparent:true,opacity:.5});
   const add=(geo,mat,x,y,z,p=g)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);p.add(m);return m};
+  const lathe=(pts,seg=16)=>new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg);
   const body=new THREE.Group();g.add(body);
-  // 다리와 신발
-  const legs=[-1,1].map(sd=>{const L=new THREE.Group();L.position.set(sd*.07,.36,0);body.add(L);add(new THREE.CylinderGeometry(.042,.038,.3,12),skin,0,-.15,0,L);
-    const sh=add(new THREE.SphereGeometry(.06,14,10),shoe,0,-.31,.025,L);sh.scale.set(1,.6,1.4);return L});
-  // 원피스 (치마는 퍼지게) + 흰 옷깃 + 리본 허리띠
-  add(new THREE.CylinderGeometry(.13,.27,.38,28),dress,0,.52,0,body);
-  add(new THREE.TorusGeometry(.268,.014,8,40),white,0,.335,0,body).rotation.x=Math.PI/2;
-  add(new THREE.SphereGeometry(.15,20,14),dress,0,.74,0,body).scale.set(1,.9,.85);
-  add(new THREE.TorusGeometry(.13,.018,8,30),bow,0,.69,0,body).rotation.x=Math.PI/2;
-  add(new THREE.CylinderGeometry(.1,.12,.04,20),white,0,.85,0,body);
-  // 팔
-  const arms=[-1,1].map(sd=>{const A=new THREE.Group();A.position.set(sd*.16,.82,0);body.add(A);
-    add(new THREE.CylinderGeometry(.035,.032,.28,10),skin,0,-.14,0,A);add(new THREE.SphereGeometry(.042,12,10),skin,0,-.29,0,A);A.rotation.z=sd*.12;return A});
-  // 머리 (큰 얼굴), 단발머리, 앞머리, 리본
+  // 다리: 허벅지-종아리-발목으로 자연스럽게 가늘어지는 곡선 + 흰 양말 + 메리제인 구두
+  const legGeo=lathe([[0,0],[.03,.0],[.034,.04],[.04,.11],[.044,.17],[.046,.24],[.044,.3],[0,.31]]),sockGeo=lathe([[0,0],[.035,0],[.036,.06],[.034,.08],[0,.08]]);
+  const shoeGeo=new THREE.SphereGeometry(.05,20,14);shoeGeo.scale(1,.62,1.5);
+  const legs=[-1,1].map(sd=>{const L=new THREE.Group();L.position.set(sd*.065,.37,0);body.add(L);
+    const lg=add(legGeo,skin,0,-.33,0,L);add(sockGeo,white,0,-.345,0,L);
+    add(shoeGeo,shoe,0,-.345,.02,L);const st=add(new THREE.TorusGeometry(.036,.006,6,16,Math.PI),shoe,0,-.33,.02,L);st.rotation.y=Math.PI/2;return L});
+  // 원피스: 부드럽게 퍼지는 치마(물결 단) + 몸통 + 퍼프 소매 + 리본 허리띠 + 흰 옷깃
+  const sk=[];for(let k=0;k<=12;k++){const t=k/12;sk.push([.125+Math.pow(t,1.6)*.16,.72-t*.4])}sk.reverse();
+  const skirt=new THREE.LatheGeometry(sk.map(([r,y])=>new THREE.Vector2(r,y)),40);
+  {const p=skirt.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=p.getY(i),a=Math.atan2(z,x),w=1+.045*Math.sin(a*9)*Math.max(0,(.6-y)/.28);p.setX(i,x*w);p.setZ(i,z*w)}skirt.computeVertexNormals()}
+  add(skirt,dress,0,0,0,body);
+  add(new THREE.TorusGeometry(.287,.012,8,48),white,0,.322,0,body).rotation.x=Math.PI/2;
+  add(lathe([[0,0],[.125,0],[.135,.05],[.14,.1],[.12,.15],[.07,.19],[0,.19]],28),dress,0,.7,0,body);
+  add(new THREE.TorusGeometry(.128,.016,8,32),bow,0,.715,0,body).rotation.x=Math.PI/2;
+  {const b=new THREE.Group();b.position.set(0,.715,-.13);body.add(b);[-1,1].forEach(sd=>{const c=add(new THREE.SphereGeometry(.045,14,10),bow,sd*.045,0,0,b);c.scale.set(1,.65,.4)})}
+  const col=add(new THREE.CylinderGeometry(.065,.11,.03,24),white,0,.87,0,body);
+  // 팔: 퍼프 소매 아래로 부드럽게 가늘어지는 팔 + 동그란 손
+  const armGeo=lathe([[0,0],[.024,0],[.026,.03],[.028,.1],[.031,.17],[.034,.22],[0,.23]]);
+  const handGeo=new THREE.SphereGeometry(.034,16,12);handGeo.scale(.85,1.15,.7);
+  const arms=[-1,1].map(sd=>{const A=new THREE.Group();A.position.set(sd*.14,.83,0);body.add(A);
+    add(new THREE.SphereGeometry(.055,16,12),dress,0,-.01,0,A).scale.set(1,.9,1);
+    add(armGeo,skin,0,-.25,0,A);add(handGeo,skin,0,-.27,.005,A);A.rotation.z=sd*.14;return A});
+  // 머리
   const head=new THREE.Group();head.position.y=1.08;body.add(head);
-  add(new THREE.SphereGeometry(.07,12,10),skin,0,-.17,0,head);
+  add(new THREE.CylinderGeometry(.04,.045,.08,12),skin,0,-.17,0,head);
   add(new THREE.SphereGeometry(.24,32,24),skin,0,0,0,head);
-  add(new THREE.SphereGeometry(.258,32,24,0,Math.PI*2,0,Math.PI*.42),hair,0,.005,0,head);
-  const back=add(new THREE.SphereGeometry(.262,32,24,Math.PI-.55,Math.PI+1.1,0,Math.PI*.74),hair,0,0,0,head);back.scale.set(1.04,1,1.02);
-  [[-.13,.11,.17,.5],[-.04,.13,.2,.2],[.06,.13,.2,-.2],[.14,.1,.17,-.5]].forEach(([x,y,z,r])=>{const b=add(new THREE.SphereGeometry(.07,14,10),hair,x,y,z,head);b.scale.set(1,.7,.45);b.rotation.z=r});
-  [-1,1].forEach(sd=>{const c=add(new THREE.ConeGeometry(.06,.11,12),bow,sd*.06+.13,.2,-.04,head);c.rotation.z=sd*Math.PI/2;c.rotation.y=.3});
-  add(new THREE.SphereGeometry(.03,12,10),bow,.13,.2,-.04,head);
-  // 눈(반짝이), 볼터치, 입
-  [-1,1].forEach(sd=>{const e=add(new THREE.SphereGeometry(.036,16,12),eye,sd*.085,-.01,.215,head);e.scale.set(.85,1.15,.5);
-    add(new THREE.SphereGeometry(.011,8,6),white,sd*.085+.012,.012,.232,head);
-    const b=add(new THREE.CircleGeometry(.035,16),blush,sd*.14,-.07,.2,head);b.rotation.y=sd*.55});
-  const mo=add(new THREE.TorusGeometry(.022,.006,6,12,Math.PI),M(0xc0505f),0,-.085,.232,head);mo.rotation.z=Math.PI;
+  // 긴 파마머리: 정수리 + 뒤통수 + 굽이치는 곱슬 덩어리들이 등 아래까지
+  add(new THREE.SphereGeometry(.258,32,24,0,Math.PI*2,0,Math.PI*.44),hair,0,.008,0,head);
+  add(new THREE.SphereGeometry(.262,32,24,Math.PI-.7,Math.PI+1.4,0,Math.PI*.72),hair,0,0,-.004,head).scale.set(1.05,1,1.04);
+  // 등 뒤를 덮는 머리 (아래로 갈수록 살짝 퍼지고 물결)
+  {const seg=40,rows=18,pos=[],idx=[],a0=Math.PI*.05,a1=Math.PI*.95;
+    for(let r=0;r<=rows;r++){const t=r/rows,y=-.02-t*.5;for(let k=0;k<=seg;k++){const u=k/seg,a=a0+u*(a1-a0),rad=.245+t*.06+.014*Math.sin(u*22+t*9)*t;pos.push(Math.cos(a)*rad,y,-Math.sin(a)*rad*.95)}}
+    for(let r=0;r<rows;r++)for(let k=0;k<seg;k++){const p=r*(seg+1)+k;idx.push(p,p+seg+1,p+1,p+1,p+seg+1,p+seg+2)}
+    const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));cg.setIndex(idx);cg.computeVertexNormals();
+    add(cg,new THREE.MeshStandardMaterial({color:0x6a4033,roughness:.45,side:THREE.DoubleSide}),0,0,0,head)}
+  // 굽이치는 파마 머리 가닥들 (뒤쪽과 옆쪽, 끝은 동그랗게 말림)
+  const strand=(x0,z0,len,ph,amp,r,mat)=>{const pts=[];const ox=x0,oz=z0,l=Math.hypot(ox,oz)||1,nx=ox/l,nz=oz/l;
+    for(let k=0;k<=14;k++){const t=k/14,w=Math.sin(t*Math.PI*3.2+ph)*amp*(.3+t),o=1+t*.22;pts.push(new THREE.Vector3(ox*o+(-nz)*w,-.02-t*len,oz*o+nx*w))}
+    const cur=new THREE.CatmullRomCurve3(pts);add(new THREE.TubeGeometry(cur,40,r,10,false),mat,0,0,0,head);
+    const e=cur.getPoint(1);const c=add(new THREE.SphereGeometry(r*1.25,12,10),mat,e.x,e.y,e.z,head);c.scale.set(1,.85,1)};
+  for(let k=0;k<13;k++){const a=Math.PI*(.06+k/12*.88),x=Math.cos(a)*.25,z=-Math.sin(a)*.24;strand(x,z,.48+R()*.06-Math.abs(Math.cos(a))*.04,k*1.3,.032,.042,k%2?hair:hair2)}
+  // 얼굴 양옆으로 흘러내리는 머리
+  [-1,1].forEach(sd=>{strand(sd*.215,.07,.36,sd*.8,.028,.04,hair);strand(sd*.235,-.02,.42,sd*.8+1.6,.03,.042,hair2)});
+  [[-.14,.12,.16,.6],[-.06,.15,.19,.25],[.03,.155,.2,-.1],[.11,.13,.18,-.45]].forEach(([x,y,z,r])=>{const b=add(new THREE.SphereGeometry(.075,16,10),hair,x,y,z,head);b.scale.set(1,.65,.5);b.rotation.z=r});
+  // 리본 머리핀
+  {const b=new THREE.Group();b.position.set(.15,.19,.02);b.rotation.set(0,.3,-.35);head.add(b);[-1,1].forEach(sd=>{const c=add(new THREE.SphereGeometry(.05,14,10),bow,sd*.05,0,0,b);c.scale.set(1,.7,.45)});add(new THREE.SphereGeometry(.022,10,8),bow,0,0,.01,b)}
+  // 큰 눈(반짝이 두 개), 속눈썹, 볼터치, 웃는 입
+  [-1,1].forEach(sd=>{const e=add(new THREE.SphereGeometry(.042,18,14),eye,sd*.088,-.015,.212,head);e.scale.set(.82,1.18,.45);
+    add(new THREE.SphereGeometry(.013,8,6),white,sd*.088+.013,.01,.232,head);add(new THREE.SphereGeometry(.006,6,4),white,sd*.088-.01,-.035,.231,head);
+    const l=add(new THREE.TorusGeometry(.04,.0055,6,14,Math.PI*.8),eye,sd*.088,-.005,.221,head);l.rotation.z=Math.PI*.1;l.scale.set(.95,1,1);
+    const w=add(new THREE.CylinderGeometry(.003,.003,.025,4),eye,sd*.13,.03,.21,head);w.rotation.z=-sd*.9;
+    const b=add(new THREE.CircleGeometry(.038,16),blush,sd*.145,-.075,.198,head);b.rotation.y=sd*.55});
+  const mo=add(new THREE.TorusGeometry(.024,.006,6,12,Math.PI),M(0xc0505f),0,-.09,.231,head);mo.rotation.z=Math.PI;
   // 발밑 그림자
   const sh=new THREE.Mesh(new THREE.CircleGeometry(.3,24),new THREE.MeshBasicMaterial({color:0x3a2018,transparent:true,opacity:.18,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.012;g.add(sh);
   g.traverse(o=>{o.userData.chr=1});g.userData.parts={body,legs,arms,head};return g}
