@@ -1,8 +1,8 @@
-// 배경 음악: 직접 올린 노래가 있으면 그 노래를, 없으면 잔잔한 피아노를 만들어 연주해요.
+// 배경 음악: 분위기가 다른 피아노 곡을 앱 안에서 직접 만들어 연주해요. (저작권 걱정 없는 자작곡)
 (()=>{
 const KEY='hg_music';
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
-let on=ls.get(KEY)!=='off',started=false,song=null,audio=null,ctx=null,master=null,timer=null;
+let on=ls.get(KEY)!=='off',started=false,ctx=null,master=null,timer=null;
 
 const st=document.createElement('style');
 st.textContent=`#mus{position:fixed;top:10px;left:62px;z-index:5;width:44px;height:44px;border:0;border-radius:50%;background:#ffffff55;color:#8a5a52;opacity:.7;cursor:pointer;display:grid;place-items:center;padding:0}`;
@@ -13,14 +13,6 @@ const ICON_OFF='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stro
 const paint=()=>{btn.innerHTML=on?ICON_ON:ICON_OFF;btn.setAttribute('aria-label','배경 음악')};paint();
 (document.getElementById('app')||document.body).append(btn);
 ['pointerdown','pointerup'].forEach(t=>btn.addEventListener(t,e=>e.stopPropagation()));
-
-// 노래 목록: music/music.json = {"songs":[{"file":"..","name":".."}],"cur":"파일 이름 또는 빈칸(기본 피아노)"}
-// 이 폰에서 고른 노래가 있으면 그걸, 없으면 목록에 정해 둔 노래를 틀어요.
-const SKEY='hg_song',RAW='https://raw.githubusercontent.com/gusesin2-sketch/hyunju-gallery/main/music/';
-let lib={songs:[],cur:''};
-const fixLib=j=>{j=j||{};if(!Array.isArray(j.songs))j={songs:j.file?[{file:j.file,name:j.name||j.file}]:[],cur:j.file||''};j.cur=j.cur||'';return j};
-const pickSong=()=>{const c=ls.get(SKEY),f=c===null?lib.cur:c;return f&&lib.songs.some(s=>s.file===f)?f:''};
-const ready=fetch('music/music.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(j=>{lib=fixLib(j);song=pickSong()}).catch(()=>{});
 
 // ---- 피아노 소리 만들기 ----
 function setup(){
@@ -41,49 +33,56 @@ function tone(m){if(BUF[m])return BUF[m];
     for(let i=0;i<len;i++){const t=i/sr,env=(t<.006?t/.006:1)*(.35+.65*Math.exp(-t/fast))*Math.exp(-t/(dec/3)*.9);d[i]+=a*env*Math.sin(w*i)}}
   const fo=Math.floor(sr*.3);for(let i=0;i<fo;i++)d[len-1-i]*=i/fo; // 끝을 부드럽게
   return BUF[m]=b}
-function note(m,t,v){const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=tone(m);g.gain.value=v;s.connect(g);g.connect(master);s.start(t)}
-// 4마디 화음 진행을 천천히 3/4박자로 (C - Am - F - G)
-const CH=[[48,[55,60,64,67,71]],[45,[52,57,60,64,67]],[41,[53,57,60,64,65]],[43,[50,55,59,62,64]],
-          [48,[55,60,64,67,71]],[45,[52,57,60,64,67]],[38,[50,57,60,62,65]],[43,[50,55,59,62,65]]];
-const PENT=[72,74,76,79,81,84,86,88];
-let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
-function phrase(){const ph=[];let p=3;for(let bar=0;bar<CH.length;bar++){const tones=CH[bar][1].map(x=>x+12),ns=[];
-  const pick=b=>{p=Math.max(0,Math.min(PENT.length-1,p+Math.round((rnd()-.5)*3)));let m=PENT[p];if(b===0){m=tones.reduce((a,c)=>Math.abs(c-m)<Math.abs(a-m)?c:a,tones[0])}return m};
-  ns.push([0,pick(0),2]);if(rnd()<.7)ns.push([2,pick(2),1]);if(rnd()<.35)ns.push([2.5,pick(2.5),.5]);ph.push(ns)}return ph}
-const A=phrase(),B=phrase();
-const BEAT=60/64,BAR=BEAT*3;let next=0,barN=0;
+function note(m,t,v){if(t<ctx.currentTime)t=ctx.currentTime;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=tone(m);g.gain.value=v;s.connect(g);g.connect(master);s.start(t)}
+// ---- 곡 목록 ----  화음: [베이스, [화음 음 5개]], 반주: 8분음표마다 몇 번째 화음 음을 칠지 ('block'은 재즈풍 화음 치기)
+const PIECES=[
+ {name:'잔잔한 오후',desc:'따스한 햇살 같은 왈츠',bpm:64,beats:3,vol:1,
+  ch:[[48,[55,60,64,67,71]],[45,[52,57,60,64,67]],[41,[53,57,60,64,65]],[43,[50,55,59,62,64]],[48,[55,60,64,67,71]],[45,[52,57,60,64,67]],[38,[50,57,60,62,65]],[43,[50,55,59,62,65]]],
+  arp:[0,1,2,3,2,1],sc:[72,74,76,79,81,84,86,88],rh:[[0,1,2],[2,.7,1],[2.5,.35,.5]],seed:7},
+ {name:'봄날 산책',desc:'가볍고 산뜻한 발걸음',bpm:84,beats:4,vol:.9,
+  ch:[[43,[50,55,59,62,67]],[42,[50,54,57,62,66]],[40,[52,55,59,64,67]],[48,[52,55,60,64,67]],[43,[50,55,59,62,67]],[38,[50,54,57,62,66]],[48,[52,55,60,64,67]],[38,[50,54,57,62,66]]],
+  arp:[0,2,1,3,2,4,3,2],sc:[67,69,71,74,76,79,81,83],rh:[[0,1,1],[1,.5,.5],[1.5,.6,.5],[2,.8,1],[3,.6,.5],[3.5,.4,.5]],seed:21},
+ {name:'비 오는 창가',desc:'조용하고 차분한 단조',bpm:56,beats:4,vol:.95,
+  ch:[[45,[52,57,60,64,69]],[41,[53,57,60,65,69]],[48,[52,55,60,64,67]],[43,[50,55,59,62,67]],[45,[52,57,60,64,69]],[38,[50,53,57,62,65]],[41,[53,57,60,65,69]],[40,[52,56,59,64,68]]],
+  arp:[0,1,2,3,4,3,2,1],sc:[69,71,72,74,76,77,79,81,84],rh:[[0,1,2],[2,.6,1],[3,.35,1]],seed:33},
+ {name:'별밤 자장가',desc:'높고 여린 소리의 자장가',bpm:50,beats:3,vol:.8,
+  ch:[[41,[53,57,60,65,69]],[46,[53,58,62,65,70]],[41,[53,57,60,65,69]],[48,[52,55,60,64,67]],[38,[50,53,57,62,65]],[46,[53,58,62,65,70]],[43,[50,53,58,62,65]],[48,[52,55,60,64,67]]],
+  arp:[0,2,4,3,2,1],sc:[77,79,81,84,86,89],rh:[[0,1,1.5],[1.5,.4,.5],[2,.5,1]],seed:45},
+ {name:'따뜻한 차 한 잔',desc:'느긋한 재즈 카페 느낌',bpm:72,beats:4,vol:.9,swing:.16,
+  ch:[[38,[54,57,61,64,69]],[47,[54,57,62,64,69]],[40,[55,59,62,64,67]],[45,[55,57,61,64,67]],[43,[54,57,59,62,66]],[42,[52,57,61,64,69]],[40,[55,59,62,64,67]],[45,[55,57,61,64,67]]],
+  arp:'block',sc:[74,76,78,81,83,86,88],rh:[[0,.9,1],[1.5,.5,.5],[2,.6,1],[2.5,.4,.5],[3.5,.5,.5]],seed:58},
+];
+const PKEY='hg_piece';let pi=Math.min(PIECES.length-1,Math.max(0,parseInt(ls.get(PKEY)||'0')||0)),P,A,B,seed=1,BEAT,BAR,next=0,barN=0;
+const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+function phrase(){const ph=[],S=P.sc;let p=Math.floor(S.length/2);for(let bar=0;bar<P.ch.length;bar++){const tones=P.ch[bar][1].map(x=>x+12),ns=[];
+  P.rh.forEach(([b,pr,l],j)=>{if(j&&rnd()>pr)return;p=Math.max(0,Math.min(S.length-1,p+Math.round((rnd()-.5)*3)));let m=S[p];
+    if(b===0)m=tones.reduce((a,c)=>Math.abs(c-m)<Math.abs(a-m)?c:a,tones[0]);ns.push([b,m,l])});ph.push(ns)}return ph}
+function load(i){pi=i;P=PIECES[i];seed=P.seed;A=phrase();B=phrase();BEAT=60/P.bpm;BAR=BEAT*P.beats;barN=0}
+load(pi);
 function schedule(){
   while(next<ctx.currentTime+1.2){
-    const i=barN%CH.length,sec=Math.floor(barN/CH.length)%4,mel=(sec===2?B:A)[i],[bass,tones]=CH[(sec===3&&i>5?i-2:i)];
-    note(bass,next,.42,BAR*2);
-    [0,1,2,3,2,1].forEach((k,e)=>note(tones[k],next+BEAT*.5*e+(e?0:.02),e?.13:.16,BAR));
-    if(sec>0||i>1)mel.forEach(([b,m,l])=>note(m,next+b*BEAT+(rnd()-.5)*.02,.3+rnd()*.06,l*BEAT*2));
+    const n=P.ch.length,i=barN%n,sec=Math.floor(barN/n)%4,mel=(sec===2?B:A)[i],[bass,tones]=P.ch[(sec===3&&i>n-3?i-2:i)],v=P.vol,sw=e=>e%2?(P.swing||0)*BEAT:0;
+    note(bass,next,.42*v);
+    if(P.beats===4)note(bass+(P.arp==='block'?7:12),next+BEAT*2,.22*v);
+    if(P.arp==='block')[1,3].forEach(b=>[1,2,3].forEach(k=>note(tones[k],next+BEAT*b+.01*k,.1*v)));
+    else P.arp.forEach((k,e)=>note(tones[k],next+BEAT*.5*e+sw(e)+(e?0:.02),(e?.13:.16)*v));
+    if(sec>0||i>1)mel.forEach(([b,m])=>note(m,next+b*BEAT+(b%1?(P.swing||0)*BEAT:0)+(rnd()-.5)*.02,(.3+rnd()*.06)*v));
     next+=BAR;barN++}
 }
-
-function fadeTo(v){if(master){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(v,ctx.currentTime,.6)}}
-let blobs={};
+function fadeTo(x){if(master){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(x,ctx.currentTime,.4)}}
 async function play(){
-  await ready;
-  if(song){if(ctx&&timer){fadeTo(0);clearInterval(timer);timer=null}
-    if(!audio||audio.dataset.f!==song){if(audio)audio.pause();audio=new Audio();audio.loop=true;audio.volume=.55;audio.dataset.f=song;
-      const f=song;audio.onerror=()=>{if(audio.dataset.f===f&&!audio.dataset.raw){audio.dataset.raw=1;audio.src=RAW+encodeURIComponent(f);audio.play().catch(()=>{})}};
-      audio.src=blobs[f]||('music/'+encodeURIComponent(f))}
-    audio.play().catch(()=>{});return}
-  if(audio)audio.pause();
   if(!ctx){setup();next=ctx.currentTime+.3}
   if(ctx.state!=='running')await ctx.resume().catch(()=>{});
   if(!timer){if(next<ctx.currentTime)next=ctx.currentTime+.2;timer=setInterval(schedule,250);schedule()}
   fadeTo(.32);
 }
-function stop(){
-  if(audio)audio.pause();
-  if(ctx){fadeTo(0);setTimeout(()=>{if(!on||document.hidden){clearInterval(timer);timer=null;ctx.suspend().catch(()=>{})}},1500)}
-}
+function stop(){if(ctx){fadeTo(0);setTimeout(()=>{if(!on||document.hidden){clearInterval(timer);timer=null;ctx.suspend().catch(()=>{})}},1500)}}
 function set(v){on=!!v;ls.set(KEY,on?'on':'off');paint();started=true;on?play():stop()}
-// 노래 고르기 (file이 빈칸이면 기본 피아노). blob은 방금 올린 노래를 바로 틀 때 씀
-function use(file,blob){if(blob)blobs[file]=URL.createObjectURL(blob);ls.set(SKEY,file||'');song=file||'';started=true;if(on)play()}
-window.hgMusic={on:()=>on,set,use,lib:async()=>{await ready;return lib},current:()=>song,setLib:j=>{lib=fixLib(j)}};
+// 곡 바꾸기: 소리를 살짝 줄였다가 새 곡을 처음부터
+let sw=null;
+function use(i){pi=i;ls.set(PKEY,String(i));started=true;if(!ctx||!timer){load(i);if(on)play();return}
+  fadeTo(0);clearTimeout(sw);sw=setTimeout(()=>{load(i);next=ctx.currentTime+.15;if(on)fadeTo(.32)},700)}
+window.hgMusic={on:()=>on,set,use,current:()=>pi,pieces:PIECES.map(p=>({name:p.name,desc:p.desc}))};
 // 음표 버튼을 누르면 배경 음악 창이 열려요
 btn.addEventListener('click',e=>{e.stopPropagation();if(window.hgOpenMusic)window.hgOpenMusic();else set(!on)});
 btn.setAttribute('aria-label','배경 음악');
