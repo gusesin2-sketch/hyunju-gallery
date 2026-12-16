@@ -62,8 +62,8 @@ const adm=document.createElement('div');adm.id='adm';adm.hidden=true;adm.innerHT
 const body=adm.querySelector('#admBody');
 // 작은 그림을 누르면 크게 보기 (아무 곳이나 누르면 닫힘)
 const big=document.createElement('div');big.id='admBig';big.hidden=true;big.innerHTML='<img alt=""><span>아무 곳이나 누르면 닫혀요</span>';adm.append(big);
-big.addEventListener('click',()=>{big.hidden=true});
-body.addEventListener('click',e=>{const im=e.target.closest('.prow img,.row img');if(!im||!im.src)return;big.querySelector('img').src=im.src;big.hidden=false});
+let bigRow=null;big.addEventListener('click',()=>{big.hidden=true;const t=bigRow&&bigRow.querySelector('.t');if(t)t.focus()});
+body.addEventListener('click',e=>{const im=e.target.closest('.prow img,.row img');if(!im||!im.src)return;bigRow=im.closest('.prow,.row');big.querySelector('img').src=im.src;big.hidden=false});
 ['pointerdown','pointermove','pointerup','touchstart','touchmove','wheel'].forEach(t=>adm.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
 let mode='art',shared=null,picks=[];
 // 갤러리 앱에서 "공유" → 이 앱으로 보낸 사진: 서비스 워커가 잠깐 보관해 둔 것을 꺼내서 그림 걸기 칸에 넣음
