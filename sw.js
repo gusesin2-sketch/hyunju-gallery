@@ -1,0 +1,12 @@
+// 오프라인에서도 열리도록 파일을 저장해 두는 서비스 워커
+const CACHE='gallery-v1';
+const SHELL=['./','index.html','three.min.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+// 앱 화면과 그림 목록은 인터넷이 되면 항상 새로 받고, 안 되면 저장된 것을 씀
+self.addEventListener('fetch',e=>{
+  const req=e.request;if(req.method!=='GET')return;
+  const url=new URL(req.url),fresh=req.mode==='navigate'||url.pathname.endsWith('.html')||url.pathname.endsWith('list.json');
+  if(fresh){e.respondWith(fetch(req).then(r=>{const c=r.clone();caches.open(CACHE).then(k=>k.put(req,c));return r}).catch(()=>caches.match(req,{ignoreSearch:true})));return}
+  e.respondWith(caches.match(req).then(hit=>hit||fetch(req).then(r=>{if(r.ok||r.type==='opaque'){const c=r.clone();caches.open(CACHE).then(k=>k.put(req,c))}return r})));
+});
