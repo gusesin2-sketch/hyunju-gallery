@@ -49,8 +49,8 @@ function close(){adm.hidden=true;if(changed)body.innerHTML=''}
 const b64e=s=>btoa(unescape(encodeURIComponent(s)));
 const b64d=s=>decodeURIComponent(escape(atob(s.replace(/\s/g,''))));
 async function api(path,opt={}){
-  const r=await fetch(API+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+ls.get(KEY),Accept:'application/vnd.github+json','Content-Type':'application/json'}});
-  if(!r.ok){const e=new Error(r.status);e.status=r.status;throw e}
+  let r;try{r=await fetch(API+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+ls.get(KEY),Accept:'application/vnd.github+json','Content-Type':'application/json'}})}catch(er){const e=new Error('net');e.code='연결 '+(er&&er.name||'');throw e}
+  if(!r.ok){let t='';try{t=(await r.json()).message||''}catch(x){}const e=new Error(r.status);e.status=r.status;e.code=r.status+' '+t;throw e}
   return r.status===204?null:r.json();
 }
 let list=[],sha=null,busy=false;
@@ -66,7 +66,8 @@ function errText(e){
   if(e.status===401)return '열쇠(토큰)가 맞지 않아요. 아래에서 열쇠를 지우고 다시 넣어주세요.';
   if(e.status===403||e.status===404)return '저장 권한이 없어요. 열쇠를 만들 때 Contents를 "Read and write"로 골랐는지 확인해주세요.';
   if(e.status===409)return '다른 곳에서 동시에 바뀌었어요. 창을 닫았다 다시 열어주세요.';
-  return '저장하지 못했어요. 인터넷 연결을 확인하고 다시 해주세요.';
+  if(e.message==='img')return '이 그림 파일을 열 수 없어요. JPG나 PNG 파일인지 확인해주세요. (HEIC 사진이면 JPG로 바꿔서 올려주세요)';
+  return '저장하지 못했어요. 다시 해보시고, 계속 안 되면 이 문구를 알려주세요. (오류: '+(e.code||e.message||'알 수 없음')+')';
 }
 async function run(btn,fn,okMsg){
   if(busy)return;busy=true;const m=body.querySelector('.msg');if(btn)btn.disabled=true;if(m)m.textContent='저장하는 중…';
@@ -92,7 +93,7 @@ function setup(){
   <input type="password" id="tok" placeholder="github_pat_로 시작하는 열쇠 붙여넣기" autocomplete="off">
   <button class="btn" id="tokSave">열쇠 저장</button><div class="msg"></div>`;
   body.querySelector('#tokSave').onclick=async e=>{
-    const v=body.querySelector('#tok').value.trim(),m=body.querySelector('.msg');if(!v){m.textContent='열쇠를 붙여넣어 주세요.';return}
+    const v=body.querySelector('#tok').value.replace(/[^A-Za-z0-9_]/g,''),m=body.querySelector('.msg');if(!v){m.textContent='열쇠를 붙여넣어 주세요.';return}
     ls.set(KEY,v);e.target.disabled=true;m.textContent='확인하는 중…';
     try{const r=await api('');if(!r.permissions||!r.permissions.push)throw Object.assign(new Error(),{status:403});render('열쇠가 저장됐어요. 이제 그림을 걸 수 있어요.')}
     catch(er){ls.set(KEY,'');e.target.disabled=false;m.textContent=errText(er)}
