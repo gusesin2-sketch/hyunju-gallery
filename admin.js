@@ -25,6 +25,7 @@ st.textContent=`
 #adm .row input{margin:2px 0 6px;padding:8px 10px}
 #adm .acts{display:flex;gap:6px;flex-wrap:wrap}
 #adm .del{color:#a4423a}
+#adm .card.kb{max-height:100%;padding-bottom:45vh}
 #adm .prow img,#adm .row img{cursor:zoom-in}
 #admBig{position:fixed;inset:0;z-index:30;background:#1d1412e6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;box-sizing:border-box}
 #admBig[hidden]{display:none}#admBig img{max-width:100%;max-height:calc(100% - 40px);object-fit:contain;border-radius:6px;box-shadow:0 8px 30px #0008}
@@ -60,6 +61,13 @@ const gear=document.createElement('button');gear.id='gear';gear.setAttribute('ar
 const adm=document.createElement('div');adm.id='adm';adm.hidden=true;adm.innerHTML='<div class="card"><h2><span>그림 관리</span><span id="tabs"></span><button class="x" aria-label="닫기">×</button></h2><div id="admBody"></div></div>';
 (document.getElementById('app')||document.body).append(gear);document.body.append(adm);
 const body=adm.querySelector('#admBody');
+// 글씨 칸을 누르면 그 칸이 화면 가운데로 와서 키보드에 가려지지 않게
+{const card=adm.querySelector('.card'),vv=window.visualViewport;
+  const fit=()=>{if(!vv)return;adm.style.top=vv.offsetTop+'px';adm.style.height=vv.height+'px';adm.style.bottom='auto'};
+  const center=()=>{const a=document.activeElement;if(a&&adm.contains(a)&&a.matches('input[type=text],input[type=password]')){fit();a.scrollIntoView({block:'center'})}};
+  adm.addEventListener('focusin',e=>{if(!e.target.matches('input[type=text],input[type=password]'))return;card.classList.add('kb');[60,350,700].forEach(t=>setTimeout(center,t))});
+  adm.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(a&&adm.contains(a)&&a.matches('input'))return;card.classList.remove('kb');adm.style.top=adm.style.height=adm.style.bottom=''},150));
+  if(vv)vv.addEventListener('resize',()=>{if(card.classList.contains('kb'))center()})}
 // 작은 그림을 누르면 크게 보기 (아무 곳이나 누르면 닫힘)
 const big=document.createElement('div');big.id='admBig';big.hidden=true;big.innerHTML='<img alt=""><span>아무 곳이나 누르면 닫혀요</span>';adm.append(big);
 let bigRow=null;big.addEventListener('click',()=>{big.hidden=true;if(bigRow)bigRow.scrollIntoView({block:'nearest'})});
