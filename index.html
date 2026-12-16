@@ -255,7 +255,7 @@ cvs.addEventListener('pointerup',e=>{
   if(Math.hypot(e.clientX-p.sx,e.clientY-p.sy)<10&&performance.now()-p.t<350)tap(e.clientX,e.clientY);
 });
 cvs.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);if(e.pointerId===joyId)endJoy()});
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key==='Escape')closeV()});
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;keys[e.key.toLowerCase()]=1;if(e.key==='Escape')closeV()});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
 
 const ray=new THREE.Raycaster(),v2=new THREE.Vector2();
@@ -306,5 +306,6 @@ Promise.race([Promise.all(['150px "Nanum Brush Script"','170px "Great Vibes"','7
 })();
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
+<script src="admin.js"></script>
 </body>
 </html>

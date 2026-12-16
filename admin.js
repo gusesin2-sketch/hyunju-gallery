@@ -1,0 +1,146 @@
+// 그림 관리: 앱 안에서 그림을 추가·수정·삭제하면 GitHub 저장소에 바로 저장돼요.
+(()=>{
+const OWNER='gusesin2-sketch',REPO='hyunju-gallery',BR='main';
+const API=`https://api.github.com/repos/${OWNER}/${REPO}`;
+const KEY='hg_token',AKEY='hg_artist';
+const ls={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},set:(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const st=document.createElement('style');
+st.textContent=`
+#view{z-index:10}
+#gear{position:fixed;top:10px;left:10px;z-index:5;width:44px;height:44px;border:0;border-radius:50%;background:#ffffff55;color:#8a5a52;font-size:22px;opacity:.55;cursor:pointer}
+#adm{position:fixed;inset:0;z-index:20;background:#3a221e66;display:flex;align-items:flex-end;justify-content:center;font:16px/1.5 system-ui,sans-serif;color:#3d2a26;touch-action:pan-y;user-select:text;-webkit-user-select:text}
+#adm[hidden]{display:none}
+#adm .card{background:#fdf8f4;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px 28px;box-shadow:0 -10px 40px #0003}
+#adm h2{font:700 22px 'Gowun Batang',serif;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
+#adm h3{font:700 17px 'Gowun Batang',serif;margin:18px 0 8px}
+#adm .x{border:0;background:#efe2da;width:40px;height:40px;border-radius:50%;font-size:22px;color:#6b4740}
+#adm input[type=text],#adm input[type=password]{width:100%;font-size:16px;padding:11px 12px;border:1px solid #dcc6bb;border-radius:10px;background:#fff;color:#3d2a26;margin:4px 0 10px;box-sizing:border-box}
+#adm .btn{display:block;width:100%;min-height:48px;border:0;border-radius:12px;background:#b9786c;color:#fff;font-size:17px;font-weight:600;margin-top:6px}
+#adm .btn:disabled{opacity:.5}
+#adm .sm{border:1px solid #dcc6bb;background:#fff;border-radius:9px;min-width:44px;min-height:40px;font-size:15px;color:#6b4740;padding:0 10px}
+#adm .row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:12px 0;border-top:1px solid #eadbd2}
+#adm .row img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#eee}
+#adm .row input{margin:2px 0 6px;padding:8px 10px}
+#adm .acts{display:flex;gap:6px;flex-wrap:wrap}
+#adm .del{color:#a4423a}
+#adm .msg{min-height:24px;margin:8px 0;color:#8a5a52;font-weight:600}
+#adm .pick{display:block;border:2px dashed #d7b9ad;border-radius:14px;padding:16px;text-align:center;color:#8a5a52;margin-bottom:10px;cursor:pointer}
+#adm .pick img{max-width:100%;max-height:220px;display:block;margin:0 auto 6px;border-radius:6px}
+#adm ol{padding-left:20px;margin:6px 0 12px}
+#adm a{color:#a05a4e}
+#adm .note{font-size:14px;color:#7d6660}
+`;
+document.head.appendChild(st);
+
+const gear=document.createElement('button');gear.id='gear';gear.setAttribute('aria-label','그림 관리');gear.textContent='⚙';
+const adm=document.createElement('div');adm.id='adm';adm.hidden=true;adm.innerHTML='<div class="card"><h2>그림 관리 <button class="x" aria-label="닫기">×</button></h2><div id="admBody"></div></div>';
+document.body.append(gear,adm);
+const body=adm.querySelector('#admBody');
+['pointerdown','pointermove','pointerup','touchstart','touchmove','wheel'].forEach(t=>adm.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
+gear.addEventListener('click',()=>{adm.hidden=false;render()});
+adm.querySelector('.x').addEventListener('click',close);
+adm.addEventListener('click',e=>{if(e.target===adm)close()});
+let changed=false;
+function close(){adm.hidden=true;if(changed)body.innerHTML=''}
+
+// GitHub API
+const b64e=s=>btoa(unescape(encodeURIComponent(s)));
+const b64d=s=>decodeURIComponent(escape(atob(s.replace(/\s/g,''))));
+async function api(path,opt={}){
+  const r=await fetch(API+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+ls.get(KEY),Accept:'application/vnd.github+json','Content-Type':'application/json'}});
+  if(!r.ok){const e=new Error(r.status);e.status=r.status;throw e}
+  return r.status===204?null:r.json();
+}
+let list=[],sha=null,busy=false;
+async function load(){
+  try{const r=await api('/contents/paintings/list.json?ref='+BR);sha=r.sha;list=JSON.parse(b64d(r.content));if(!Array.isArray(list))list=[]}
+  catch(e){if(e.status===404){sha=null;list=[]}else throw e}
+}
+async function saveList(msg){
+  const r=await api('/contents/paintings/list.json',{method:'PUT',body:JSON.stringify({message:msg,branch:BR,content:b64e(JSON.stringify(list,null,2)+'\n'),...(sha?{sha}:{})})});
+  sha=r.content.sha;changed=true;
+}
+function errText(e){
+  if(e.status===401)return '열쇠(토큰)가 맞지 않아요. 아래에서 열쇠를 지우고 다시 넣어주세요.';
+  if(e.status===403||e.status===404)return '저장 권한이 없어요. 열쇠를 만들 때 Contents를 "Read and write"로 골랐는지 확인해주세요.';
+  if(e.status===409)return '다른 곳에서 동시에 바뀌었어요. 창을 닫았다 다시 열어주세요.';
+  return '저장하지 못했어요. 인터넷 연결을 확인하고 다시 해주세요.';
+}
+async function run(btn,fn,okMsg){
+  if(busy)return;busy=true;const m=body.querySelector('.msg');if(btn)btn.disabled=true;if(m)m.textContent='저장하는 중…';
+  try{await fn();render(okMsg)}catch(e){if(m)m.textContent=errText(e);if(btn)btn.disabled=false}finally{busy=false}
+}
+
+// 큰 스캔 파일은 긴 변 2400px JPG로 줄여서 저장
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const s=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.9).split(',')[1])};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+
+function setup(){
+  body.innerHTML=`
+  <p>그림을 저장하려면 처음 한 번만 GitHub에서 <b>열쇠(토큰)</b>를 만들어 넣어야 해요. 열쇠는 이 폰에만 저장되고, 이 미술관 저장소에만 쓸 수 있어요.</p>
+  <ol>
+    <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 열쇠 만들기 화면</a>을 열어요.</li>
+    <li>Token name에 <b>미술관</b>, Expiration은 <b>No expiration</b> 또는 가장 긴 기간을 골라요.</li>
+    <li>Repository access에서 <b>Only select repositories</b> → <b>${REPO}</b>를 골라요.</li>
+    <li>Permissions에서 <b>Contents</b>를 <b>Read and write</b>로 바꿔요.</li>
+    <li>맨 아래 <b>Generate token</b>을 누르고, 나온 열쇠(github_pat_로 시작)를 복사해요.</li>
+  </ol>
+  <input type="password" id="tok" placeholder="github_pat_로 시작하는 열쇠 붙여넣기" autocomplete="off">
+  <button class="btn" id="tokSave">열쇠 저장</button><div class="msg"></div>`;
+  body.querySelector('#tokSave').onclick=async e=>{
+    const v=body.querySelector('#tok').value.trim(),m=body.querySelector('.msg');if(!v){m.textContent='열쇠를 붙여넣어 주세요.';return}
+    ls.set(KEY,v);e.target.disabled=true;m.textContent='확인하는 중…';
+    try{const r=await api('');if(!r.permissions||!r.permissions.push)throw Object.assign(new Error(),{status:403});render('열쇠가 저장됐어요. 이제 그림을 걸 수 있어요.')}
+    catch(er){ls.set(KEY,'');e.target.disabled=false;m.textContent=errText(er)}
+  };
+}
+
+async function render(okMsg){
+  if(!ls.get(KEY))return setup();
+  body.innerHTML='<div class="msg">불러오는 중…</div>';
+  try{await load()}catch(e){body.innerHTML=`<div class="msg">${esc(errText(e))}</div><button class="sm" id="reTok">열쇠 다시 넣기</button>`;body.querySelector('#reTok').onclick=()=>{ls.set(KEY,'');setup()};return}
+  body.innerHTML=`
+  <h3>새 그림 걸기</h3>
+  <label class="pick"><input type="file" accept="image/*" id="file" hidden><span id="pv">여기를 눌러 폰에서 그림을 골라요</span></label>
+  <input type="text" id="nt" placeholder="그림 제목">
+  <input type="text" id="na" placeholder="작가 이름" value="${esc(ls.get(AKEY)||'현주')}">
+  <button class="btn" id="add">벽에 걸기</button>
+  <div class="msg">${esc(okMsg||'')}</div>
+  ${changed?'<p class="note">바뀐 내용은 1~2분 뒤 모든 폰에 보여요. <button class="sm" id="rl">지금 새로고침</button></p>':''}
+  <h3>걸린 그림 ${list.length}점</h3>
+  ${list.length?'':'<p class="note">아직 걸린 그림이 없어서 샘플 그림이 보이고 있어요.</p>'}
+  <div id="rows">${list.map((p,i)=>`<div class="row" data-i="${i}">
+     <img src="paintings/${encodeURIComponent(p.file)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+     <div><input type="text" class="t" value="${esc(p.title||'')}" aria-label="제목"><input type="text" class="a" value="${esc(p.artist||'')}" aria-label="작가">
+     <div class="acts"><button class="sm up" ${i?'':'disabled'} aria-label="앞으로">↑</button><button class="sm dn" ${i<list.length-1?'':'disabled'} aria-label="뒤로">↓</button><button class="sm sv">수정 저장</button><button class="sm del">내리기</button></div></div></div>`).join('')}</div>
+  <p class="note" style="margin-top:20px">순서대로 입구에서부터 왼쪽 벽, 오른쪽 벽에 번갈아 걸려요. <button class="sm" id="out">이 폰에서 열쇠 지우기</button></p>`;
+  const f=body.querySelector('#file'),pv=body.querySelector('#pv');let picked=null;
+  f.onchange=()=>{picked=f.files[0];if(!picked)return;pv.innerHTML='';const im=document.createElement('img');im.src=URL.createObjectURL(picked);pv.append(im,document.createTextNode('다른 그림을 고르려면 다시 눌러요'))};
+  body.querySelector('#add').onclick=e=>{
+    const t=body.querySelector('#nt').value.trim(),a=body.querySelector('#na').value.trim(),m=body.querySelector('.msg');
+    if(!picked){m.textContent='먼저 그림을 골라주세요.';return}if(!t){m.textContent='제목을 적어주세요.';return}
+    run(e.target,async()=>{
+      const data=await shrink(picked),d=new Date(),name=`p-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${Date.now().toString(36)}.jpg`;
+      await api('/contents/paintings/'+name,{method:'PUT',body:JSON.stringify({message:'그림 추가: '+t,branch:BR,content:data})});
+      list.push({file:name,title:t,artist:a});await saveList('목록에 추가: '+t);ls.set(AKEY,a);
+    },`"${t}"을(를) 걸었어요.`);
+  };
+  const rl=body.querySelector('#rl');if(rl)rl.onclick=()=>location.reload();
+  body.querySelector('#out').onclick=()=>{ls.set(KEY,'');setup()};
+  body.querySelectorAll('.row').forEach(row=>{const i=+row.dataset.i,p=list[i];
+    const swap=(j,btn)=>run(btn,async()=>{[list[i],list[j]]=[list[j],list[i]];await saveList('순서 변경')},'순서를 바꿨어요.');
+    row.querySelector('.up').onclick=e=>swap(i-1,e.target);
+    row.querySelector('.dn').onclick=e=>swap(i+1,e.target);
+    row.querySelector('.sv').onclick=e=>run(e.target,async()=>{p.title=row.querySelector('.t').value.trim();p.artist=row.querySelector('.a').value.trim();await saveList('그림 정보 수정: '+p.title)},'수정했어요.');
+    row.querySelector('.del').onclick=e=>{
+      if(e.target.dataset.ok!=='1'){e.target.dataset.ok='1';e.target.textContent='정말 내릴까요?';return}
+      run(e.target,async()=>{list.splice(i,1);await saveList('그림 내리기: '+(p.title||p.file));
+        try{const r=await api('/contents/paintings/'+encodeURIComponent(p.file)+'?ref='+BR);await api('/contents/paintings/'+encodeURIComponent(p.file),{method:'DELETE',body:JSON.stringify({message:'파일 삭제: '+p.file,sha:r.sha,branch:BR})})}catch(er){}
+      },'그림을 내렸어요.')};
+  });
+}
+})();
