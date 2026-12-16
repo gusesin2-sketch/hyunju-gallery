@@ -105,21 +105,25 @@ function paint(i){
 }
 
 // 실제 그림 불러오기: paintings/list.json = [{"file":"그림.jpg","title":"제목","artist":"작가"}]
-try{const list=await (await fetch('paintings/list.json',{cache:'no-cache'})).json();
-  if(Array.isArray(list)&&list.length){
-    const imgs=await Promise.all(list.map(p=>new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src='paintings/'+encodeURIComponent(p.file)})));
-    const ok=list.map((p,i)=>[p,imgs[i]]).filter(x=>x[1]);
-    if(ok.length)ART=ok.map(([p,im])=>{const a=im.naturalWidth/im.naturalHeight;let h=1.55,w=h*a;if(w>2.1){w=2.1;h=w/a}if(h>1.8){h=1.8;w=h*a}
-      return{t:String(p.title||''),a:String(p.artist||''),w,h,im,src:im.src,hall:p.hall}})}}catch(e){}
+const SAMPLE=ART,RAW='https://raw.githubusercontent.com/gusesin2-sketch/hyunju-gallery/main/paintings/';
+// 목록대로 그림 이미지를 불러옴. 방금 올린 그림은 blobs(이 폰에 있는 사본)로, 아직 사이트에 안 올라간 그림은 저장소 원본으로
+async function loadArt(list,blobs={}){
+  if(!Array.isArray(list)||!list.length)return SAMPLE;
+  const imgs=await Promise.all(list.map(p=>new Promise(res=>{const im=new Image(),f=encodeURIComponent(p.file);let tried=0;im.onload=()=>res(im);
+    im.onerror=()=>{if(tried++)return res(null);im.crossOrigin='anonymous';im.src=RAW+f};im.src=blobs[p.file]||'paintings/'+f})));
+  const ok=list.map((p,i)=>[p,imgs[i]]).filter(x=>x[1]);
+  if(!ok.length)return SAMPLE;
+  return ok.map(([p,im])=>{const a=im.naturalWidth/im.naturalHeight;let h=1.55,w=h*a;if(w>2.1){w=2.1;h=w/a}if(h>1.8){h=1.8;w=h*a}
+    return{t:String(p.title||''),a:String(p.artist||''),w,h,im,src:im.src,hall:p.hall}})}
+try{ART=await loadArt(await (await fetch('paintings/list.json',{cache:'no-cache'})).json())}catch(e){}
 
-// 15점씩 1관, 2관…으로 나눔
 // 그림마다 정해 둔 관(hall)에 걸고, 관이 정해지지 않은 그림은 앞 관부터 빈자리에 채움 (관마다 최대 15점)
-const HALL=15,HG=[];
-{const room=h=>(HG[h]=HG[h]||[]).length<HALL;
-  ART.forEach(d=>{const h=(d.hall|0)-1;if(h>=0&&h<50&&room(h))HG[h].push(d)});
-  ART.forEach(d=>{const h=(d.hall|0)-1;if(h>=0&&h<50&&HG[h].includes(d))return;let k=0;while(!room(k))k++;HG[k].push(d)})}
-for(let h=0;h<HG.length;h++)HG[h]=HG[h]||[];
-const halls=Math.max(1,HG.length);
+const HALL=15;let HG=[],halls=1;
+function group(all){HG=[];const room=h=>(HG[h]=HG[h]||[]).length<HALL;
+  all.forEach(d=>{const h=(d.hall|0)-1;if(h>=0&&h<50&&room(h))HG[h].push(d)});
+  all.forEach(d=>{const h=(d.hall|0)-1;if(h>=0&&h<50&&HG[h].includes(d))return;let k=0;while(!room(k))k++;HG[k].push(d)});
+  for(let h=0;h<HG.length;h++)HG[h]=HG[h]||[];halls=Math.max(1,HG.length);if(!HG[0])HG[0]=[]}
+group(ART);
 
 function tex(w,h,f){const cv=document.createElement('canvas');cv.width=w;cv.height=h;f(cv.getContext('2d'),w,h);const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;return t}
 
@@ -453,8 +457,10 @@ function texts(){drawSign();labelMeshes.forEach((m,i)=>{drawLabel(i);m.material[
 // 시작 화면: 입구 바깥에서 관 고르기 → 걸어서 입장
 const menu=document.createElement('div');menu.id='menu';
 menu.innerHTML='<div class="mh">관람하실 전시관을<br>골라 입장하세요</div><div class="mbs"></div>';
-for(let h=0;h<halls;h++){if(!HG[h].length&&h)continue;const b=document.createElement('button');b.innerHTML='<b></b>';
-  b.querySelector('b').textContent=(h+1)+'관';b.onclick=()=>enter(h);menu.querySelector('.mbs').appendChild(b)}
+function buildMenu(){const box=menu.querySelector('.mbs');box.innerHTML='';
+  for(let h=0;h<halls;h++){if(!HG[h].length&&h)continue;const b=document.createElement('button');b.innerHTML='<b></b>';
+    b.querySelector('b').textContent=(h+1)+'관';b.onclick=()=>enter(h);box.appendChild(b)}}
+buildMenu();
 $('app').appendChild(menu);
 const exitTip=document.createElement('div');exitTip.id='exitTip';exitTip.textContent='입구를 누르면 밖으로 나가요';$('app').appendChild(exitTip);
 const fade=document.createElement('div');fade.id='fade';$('app').appendChild(fade);
@@ -464,13 +470,15 @@ function enter(h){if(walk)return;menu.classList.add('gone');if(h!==curHall){hang
 function leave(){if(mode!=='in')return;mode='leaving';closeV();exitShown=false;exitTip.classList.remove('on');hideHint();fade.classList.add('on');
   setTimeout(()=>{mode='out';endJoy();ptr.clear();cam.position.copy(OUTPOS);yaw=tyaw=pitch=tpitch=0;vx=vz=0;menu.classList.remove('gone');fade.classList.remove('on')},500)}
 hang(0);curHall=0;
+// 그림 관리에서 바꾸면 벽에 바로 다시 걸기
+window.hgRefresh=async(list,blobs)=>{const all=await loadArt(list,blobs);group(all);buildMenu();const h=Math.max(0,curHall);hang(h);curHall=h;capture()};
 const ld=$('load'),done=()=>{texts();ld.style.opacity=0;setTimeout(()=>ld.remove(),500)};
 Promise.race([Promise.all(['150px "Nanum Brush Script"','170px "Great Vibes"','700 50px "Gowun Batang"','34px "Gowun Batang"'].map(f=>document.fonts.load(f,"현주's Gallery 가나다"))),new Promise(r=>setTimeout(r,3000))]).then(done,done);
 })();
 try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));
 </script>
-<script src="admin.js?v=11"></script>
+<script src="admin.js?v=12"></script>
 <script src="music.js?v=5"></script>
 </body>
 </html>

@@ -26,7 +26,7 @@ st.textContent=`
 #adm .acts{display:flex;gap:6px;flex-wrap:wrap}
 #adm .del{color:#a4423a}
 #adm .acts[hidden]{display:none}
-#adm .ask{background:#fbeeea;border:1px solid #e9c3b9;border-radius:12px;padding:10px 12px;margin-top:4px}
+#adm .ask{margin-top:4px}
 #adm .ask span{display:block;font-size:15px;color:#6b4740;margin-bottom:8px;font-weight:600}
 #adm .ask div{display:flex;gap:8px}#adm .ask button{flex:1;min-height:44px;font-size:16px}
 #adm .ask .yes{background:#b5524a;border-color:#b5524a;color:#fff;font-weight:600}
@@ -71,7 +71,7 @@ async function api(path,opt={}){
   if(!r.ok){let t='';try{t=(await r.json()).message||''}catch(x){}const e=new Error(r.status);e.status=r.status;e.code=r.status+' '+t;throw e}
   return r.status===204?null:r.json();
 }
-let list=[],sha=null,busy=false,cur=1;
+let list=[],sha=null,busy=false,cur=1;const NEW={};
 const HALL=15,cnt=h=>list.filter(p=>p.hall===h).length;
 // 관이 정해지지 않은 그림은 앞 관부터 빈자리에 채워 넣음 (전시 화면과 같은 규칙)
 function normalize(){const n={};list.forEach(p=>{const h=p.hall|0;if(h>=1&&h<=50&&(n[h]||0)<HALL){p.hall=h;n[h]=(n[h]||0)+1}else p.hall=0});
@@ -83,6 +83,7 @@ async function load(){
 async function saveList(msg){
   const r=await api('/contents/paintings/list.json',{method:'PUT',body:JSON.stringify({message:msg,branch:BR,content:b64e(JSON.stringify(list,null,2)+'\n'),...(sha?{sha}:{})})});
   sha=r.content.sha;changed=true;
+  if(window.hgRefresh)window.hgRefresh(JSON.parse(JSON.stringify(list)),NEW).catch(()=>{});
 }
 function errText(e){
   if(e.status===401)return '열쇠(토큰)가 맞지 않아요. 아래에서 열쇠를 지우고 다시 넣어주세요.';
@@ -171,7 +172,7 @@ async function render(okMsg){
     if(!picked){m.textContent='먼저 그림을 골라주세요.';return}if(cnt(cur)>=HALL){m.textContent=cur+'관은 15점이 다 찼어요.';return}if(!t){m.textContent='제목을 적어주세요.';return}
     run(e.target,async()=>{
       const data=await shrink(picked),d=new Date(),name=`p-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${Date.now().toString(36)}.jpg`;
-      await api('/contents/paintings/'+name,{method:'PUT',body:JSON.stringify({message:'그림 추가: '+t,branch:BR,content:data})});
+      await api('/contents/paintings/'+name,{method:'PUT',body:JSON.stringify({message:'그림 추가: '+t,branch:BR,content:data})});NEW[name]='data:image/jpeg;base64,'+data;
       list.push({file:name,title:t,artist:a,hall:cur});await saveList('목록에 추가: '+t);ls.set(AKEY,a);
     },`"${t}"을(를) ${cur}관에 걸었어요.`);
   };
@@ -188,7 +189,7 @@ async function render(okMsg){
     row.querySelector('.del').onclick=()=>{
       // 내리기를 누르면 그 자리에 확인 상자가 나옴: [내리기] [취소]
       const acts=row.querySelector('.acts'),box=document.createElement('div');box.className='ask';
-      box.innerHTML=`<span>"${esc(p.title||'이 그림')}"을(를) 전시에서 내릴까요?</span><div><button class="sm yes">내리기</button><button class="sm no">취소</button></div>`;
+      box.innerHTML=`<div><button class="sm yes">내리기</button><button class="sm no">취소</button></div>`;
       acts.hidden=true;acts.after(box);
       box.querySelector('.no').onclick=()=>{box.remove();acts.hidden=false};
       box.querySelector('.yes').onclick=e=>run(e.target,async()=>{list.splice(i,1);await saveList('그림 내리기: '+(p.title||p.file));
