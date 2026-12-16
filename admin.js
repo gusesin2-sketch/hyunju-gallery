@@ -159,7 +159,7 @@ async function render(okMsg){
   <h3>${cur}관에 새 그림 걸기</h3>
   ${full?`<p class="note">${cur}관은 15점이 다 찼어요. 위에서 다른 관을 골라주세요.</p>`:`
   <div id="picks"></div>
-  <label class="pick"><input type="file" accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp" id="file" multiple hidden><span id="pv">여기를 눌러 사진을 골라요 (여러 장 가능)</span></label>
+  <label class="pick"><input type="file" accept="image/*,.heic,.heif,application/octet-stream" id="file" multiple hidden><span id="pv">여기를 눌러 사진을 골라요 (여러 장 가능)</span></label>
   <button class="btn" id="add" hidden>모두 벽에 걸기</button>`}
   <div class="msg">${esc(okMsg||'')}</div>
   ${changed?'<p class="note">바뀐 내용은 1~2분 뒤 모든 폰에 보여요. <button class="sm" id="rl">지금 새로고침</button></p>':''}
