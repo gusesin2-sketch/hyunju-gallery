@@ -10,7 +10,7 @@ document.head.appendChild(st);
 const btn=document.createElement('button');btn.id='mus';
 const ICON_ON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>';
 const ICON_OFF='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/><path d="M3 3l18 18"/></svg>';
-const paint=()=>{btn.innerHTML=on?ICON_ON:ICON_OFF;btn.setAttribute('aria-label',on?'음악 끄기':'음악 켜기')};paint();
+const paint=()=>{btn.innerHTML=on?ICON_ON:ICON_OFF;btn.setAttribute('aria-label','배경 음악')};paint();
 (document.getElementById('app')||document.body).append(btn);
 ['pointerdown','pointerup'].forEach(t=>btn.addEventListener(t,e=>e.stopPropagation()));
 
@@ -68,7 +68,11 @@ function stop(){
   if(audio)audio.pause();
   if(ctx){fadeTo(0);setTimeout(()=>{if(!on||document.hidden){clearInterval(timer);timer=null;ctx.suspend().catch(()=>{})}},1500)}
 }
-btn.addEventListener('click',e=>{e.stopPropagation();on=!on;ls.set(KEY,on?'on':'off');paint();started=true;on?play():stop()});
+function set(v){on=!!v;ls.set(KEY,on?'on':'off');paint();started=true;on?play():stop()}
+window.hgMusic={on:()=>on,set};
+// 음표 버튼을 누르면 배경 음악 창이 열려요
+btn.addEventListener('click',e=>{e.stopPropagation();if(window.hgOpenMusic)window.hgOpenMusic();else set(!on)});
+btn.setAttribute('aria-label','배경 음악');
 // 브라우저는 화면을 한 번 눌러야 소리를 낼 수 있어서, 첫 터치 때 시작해요.
 const first=()=>{if(started)return;started=true;if(on)play()};
 ['pointerdown','touchend','click','keydown'].forEach(t=>window.addEventListener(t,first,{capture:true,passive:true}));

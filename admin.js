@@ -45,7 +45,9 @@ const adm=document.createElement('div');adm.id='adm';adm.hidden=true;adm.innerHT
 (document.getElementById('app')||document.body).append(gear);document.body.append(adm);
 const body=adm.querySelector('#admBody');
 ['pointerdown','pointermove','pointerup','touchstart','touchmove','wheel'].forEach(t=>adm.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
-gear.addEventListener('click',()=>{adm.hidden=false;render()});
+let mode='art';
+gear.addEventListener('click',()=>{mode='art';adm.hidden=false;render()});
+window.hgOpenMusic=()=>{mode='music';adm.hidden=false;render()};
 adm.querySelector('.x').addEventListener('click',close);
 adm.addEventListener('click',e=>{if(e.target===adm)close()});
 let changed=false;
@@ -126,6 +128,8 @@ function setup(){
 }
 
 async function render(okMsg){
+  adm.querySelector('h2>span').textContent=mode==='music'?'배경 음악':'그림 관리';adm.querySelector('#tabs').innerHTML='';
+  if(mode==='music')return renderMusic(okMsg);
   if(!ls.get(KEY))return setup();
   body.innerHTML='<div class="msg">불러오는 중…</div>';
   try{await load()}catch(e){body.innerHTML=`<div class="msg">${esc(errText(e))}</div><button class="sm" id="reTok">열쇠 다시 넣기</button>`;body.querySelector('#reTok').onclick=()=>{ls.set(KEY,'');setup()};return}
@@ -149,11 +153,6 @@ async function render(okMsg){
      <img src="paintings/${encodeURIComponent(p.file)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
      <div><input type="text" class="t" value="${esc(p.title||'')}" aria-label="제목"><input type="text" class="a" value="${esc(p.artist||'')}" aria-label="작가">
      <div class="acts"><button class="sm up" ${n?'':'disabled'} aria-label="앞으로">↑</button><button class="sm dn" ${n<idx.length-1?'':'disabled'} aria-label="뒤로">↓</button><button class="sm sv">수정 저장</button><select class="mv" aria-label="다른 관으로 옮기기">${opts(cur)}</select><button class="sm del">내리기</button></div></div></div>`}).join('')}</div>
-  <h3>배경 음악</h3>
-  <p class="note" id="mnow">확인하는 중…</p>
-  <label class="pick" style="padding:12px"><input type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg" id="mf" hidden><span id="mpv">여기를 눌러 폰에서 노래 파일을 골라요</span></label>
-  <button class="btn" id="mup">이 노래로 바꾸기</button>
-  <button class="sm" id="mdef" style="margin-top:8px">기본 피아노 음악으로 되돌리기</button>
   <p class="note" style="margin-top:20px"><button class="sm" id="out">이 폰에서 열쇠 지우기</button></p>`;
   const f=body.querySelector('#file'),pv=body.querySelector('#pv');let picked=null;
   if(f)f.onchange=()=>{picked=f.files[0];if(!picked)return;pv.innerHTML='';const im=document.createElement('img');im.src=URL.createObjectURL(picked);pv.append(im,document.createTextNode('다른 그림을 고르려면 다시 눌러요'))};
@@ -166,22 +165,6 @@ async function render(okMsg){
       list.push({file:name,title:t,artist:a,hall:cur});await saveList('목록에 추가: '+t);ls.set(AKEY,a);
     },`"${t}"을(를) ${cur}관에 걸었어요.`);
   };
-  // 배경 음악: music/music.json 에 노래 파일 이름을 적어 둠
-  let mjSha=null,mj={};const mnow=body.querySelector('#mnow');
-  api('/contents/music/music.json?ref='+BR).then(r=>{mjSha=r.sha;mj=JSON.parse(b64d(r.content))||{}}).catch(()=>{}).finally(()=>{mnow.textContent=mj.file?'지금 음악: '+(mj.name||mj.file):'지금 음악: 기본 피아노'});
-  const saveMj=async(o,msg)=>{const r=await api('/contents/music/music.json',{method:'PUT',body:JSON.stringify({message:msg,branch:BR,content:b64e(JSON.stringify(o)+'\n'),...(mjSha?{sha:mjSha}:{})})});mjSha=r.content.sha;changed=true;
-    if(mj.file&&mj.file!==o.file){try{const g=await api('/contents/music/'+encodeURIComponent(mj.file)+'?ref='+BR);await api('/contents/music/'+encodeURIComponent(mj.file),{method:'DELETE',body:JSON.stringify({message:'이전 음악 삭제',sha:g.sha,branch:BR})})}catch(e){}}mj=o};
-  const mf=body.querySelector('#mf');let song=null;
-  mf.onchange=()=>{song=mf.files[0];if(song)body.querySelector('#mpv').textContent=song.name+' (다시 누르면 바꿀 수 있어요)'};
-  body.querySelector('#mup').onclick=e=>{const m=body.querySelector('.msg');
-    if(!song){m.textContent='먼저 노래 파일을 골라주세요.';return}
-    if(song.size>20*1024*1024){m.textContent='노래 파일이 너무 커요. 20MB보다 작은 파일로 골라주세요.';return}
-    run(e.target,async()=>{const data=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(song)});
-      const ext=((song.name.match(/\.([a-z0-9]{2,4})$/i)||[])[1]||'mp3').toLowerCase(),name='bgm-'+Date.now().toString(36)+'.'+ext;
-      await api('/contents/music/'+name,{method:'PUT',body:JSON.stringify({message:'배경 음악 올리기',branch:BR,content:data})});
-      await saveMj({file:name,name:song.name.replace(/\.[^.]+$/,'')},'배경 음악 바꾸기');
-    },'배경 음악을 바꿨어요.')};
-  body.querySelector('#mdef').onclick=e=>run(e.target,async()=>{await saveMj({},'기본 피아노 음악으로')},'기본 피아노 음악으로 되돌렸어요.');
   const rl=body.querySelector('#rl');if(rl)rl.onclick=()=>location.reload();
   body.querySelector('#out').onclick=()=>{ls.set(KEY,'');setup()};
   body.querySelectorAll('.row').forEach(row=>{const i=+row.dataset.i,n=+row.dataset.n,p=list[i];
@@ -198,5 +181,40 @@ async function render(okMsg){
         try{const r=await api('/contents/paintings/'+encodeURIComponent(p.file)+'?ref='+BR);await api('/contents/paintings/'+encodeURIComponent(p.file),{method:'DELETE',body:JSON.stringify({message:'파일 삭제: '+p.file,sha:r.sha,branch:BR})})}catch(er){}
       },'그림을 내렸어요.')};
   });
+}
+
+// 배경 음악 창: 켜기/끄기, 노래 바꾸기
+function renderMusic(okMsg){
+  const M=window.hgMusic||{on:()=>true,set(){}};
+  body.innerHTML=`
+  <button class="btn" id="mtog">${M.on()?'음악 끄기':'음악 켜기'}</button>
+  <div class="msg">${esc(okMsg||'')}</div>
+  <h3>노래 바꾸기</h3>
+  ${ls.get(KEY)?`
+  <p class="note" id="mnow">확인하는 중…</p>
+  <label class="pick" style="padding:12px"><input type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg" id="mf" hidden><span id="mpv">여기를 눌러 폰에서 노래 파일을 골라요</span></label>
+  <button class="btn" id="mup">이 노래로 바꾸기</button>
+  <button class="sm" id="mdef" style="margin-top:8px">기본 피아노 음악으로 되돌리기</button>
+  ${changed?'<p class="note">바뀐 노래는 1~2분 뒤 모든 폰에 들려요. <button class="sm" id="rl">지금 새로고침</button></p>':''}`
+  :'<p class="note">노래를 바꾸려면 처음 한 번 열쇠(토큰)를 넣어야 해요.</p><button class="sm" id="needTok">열쇠 넣기</button>'}`;
+  body.querySelector('#mtog').onclick=e=>{M.set(!M.on());e.target.textContent=M.on()?'음악 끄기':'음악 켜기'};
+  const nt=body.querySelector('#needTok');if(nt){nt.onclick=()=>{mode='art';setup()};return}
+  const rl=body.querySelector('#rl');if(rl)rl.onclick=()=>location.reload();
+  // 배경 음악: music/music.json 에 노래 파일 이름을 적어 둠
+  let mjSha=null,mj={};const mnow=body.querySelector('#mnow');
+  api('/contents/music/music.json?ref='+BR).then(r=>{mjSha=r.sha;mj=JSON.parse(b64d(r.content))||{}}).catch(()=>{}).finally(()=>{mnow.textContent=mj.file?'지금 음악: '+(mj.name||mj.file):'지금 음악: 기본 피아노'});
+  const saveMj=async(o,msg)=>{const r=await api('/contents/music/music.json',{method:'PUT',body:JSON.stringify({message:msg,branch:BR,content:b64e(JSON.stringify(o)+'\n'),...(mjSha?{sha:mjSha}:{})})});mjSha=r.content.sha;changed=true;
+    if(mj.file&&mj.file!==o.file){try{const g=await api('/contents/music/'+encodeURIComponent(mj.file)+'?ref='+BR);await api('/contents/music/'+encodeURIComponent(mj.file),{method:'DELETE',body:JSON.stringify({message:'이전 음악 삭제',sha:g.sha,branch:BR})})}catch(e){}}mj=o};
+  const mf=body.querySelector('#mf');let song=null;
+  mf.onchange=()=>{song=mf.files[0];if(song)body.querySelector('#mpv').textContent=song.name+' (다시 누르면 바꿀 수 있어요)'};
+  body.querySelector('#mup').onclick=e=>{const m=body.querySelector('.msg');
+    if(!song){m.textContent='먼저 노래 파일을 골라주세요.';return}
+    if(song.size>20*1024*1024){m.textContent='노래 파일이 너무 커요. 20MB보다 작은 파일로 골라주세요.';return}
+    run(e.target,async()=>{const data=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(song)});
+      const ext=((song.name.match(/\.([a-z0-9]{2,4})$/i)||[])[1]||'mp3').toLowerCase(),name='bgm-'+Date.now().toString(36)+'.'+ext;
+      await api('/contents/music/'+name,{method:'PUT',body:JSON.stringify({message:'배경 음악 올리기',branch:BR,content:data})});
+      await saveMj({file:name,name:song.name.replace(/\.[^.]+$/,'')},'배경 음악 바꾸기');
+    },'배경 음악을 바꿨어요.')};
+  body.querySelector('#mdef').onclick=e=>run(e.target,async()=>{await saveMj({},'기본 피아노 음악으로')},'기본 피아노 음악으로 되돌렸어요.');
 }
 })();
