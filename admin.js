@@ -25,7 +25,7 @@ st.textContent=`
 #adm .row input{margin:2px 0 6px;padding:8px 10px}
 #adm .acts{display:flex;gap:6px;flex-wrap:wrap}
 #adm .del{color:#a4423a}
-#adm .card.kb{max-height:100%;padding-bottom:45vh}
+#adm .card.kb{padding-bottom:60vh}
 #adm .prow img,#adm .row img{cursor:zoom-in}
 #admBig{position:fixed;inset:0;z-index:30;background:#1d1412e6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;box-sizing:border-box}
 #admBig[hidden]{display:none}#admBig img{max-width:100%;max-height:calc(100% - 40px);object-fit:contain;border-radius:6px;box-shadow:0 8px 30px #0008}
@@ -63,10 +63,12 @@ const adm=document.createElement('div');adm.id='adm';adm.hidden=true;adm.innerHT
 const body=adm.querySelector('#admBody');
 // 글씨 칸을 누르면 그 칸이 화면 가운데로 와서 키보드에 가려지지 않게
 {const card=adm.querySelector('.card'),vv=window.visualViewport;
-  const fit=()=>{if(!vv)return;adm.style.top=vv.offsetTop+'px';adm.style.height=vv.height+'px';adm.style.bottom='auto'};
-  const center=()=>{const a=document.activeElement;if(a&&adm.contains(a)&&a.matches('input[type=text],input[type=password]')){fit();a.scrollIntoView({block:'center'})}};
+  // 키보드가 화면 아래 절반을 차지하므로, 글씨 칸을 위쪽 절반의 가운데(화면 높이 1/4 지점)에 맞춤
+  const center=()=>{const a=document.activeElement;if(!(a&&adm.contains(a)&&a.matches('input[type=text],input[type=password]')))return;
+    const r=a.getBoundingClientRect(),vh=vv?vv.height:innerHeight,top=vv?vv.offsetTop:0,target=top+Math.min(vh/2,innerHeight*.25);
+    card.scrollTop+=(r.top+r.height/2)-target};
   adm.addEventListener('focusin',e=>{if(!e.target.matches('input[type=text],input[type=password]'))return;card.classList.add('kb');[60,350,700].forEach(t=>setTimeout(center,t))});
-  adm.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(a&&adm.contains(a)&&a.matches('input'))return;card.classList.remove('kb');adm.style.top=adm.style.height=adm.style.bottom=''},150));
+  adm.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(a&&adm.contains(a)&&a.matches('input'))return;card.classList.remove('kb')},150));
   if(vv)vv.addEventListener('resize',()=>{if(card.classList.contains('kb'))center()})}
 // 작은 그림을 누르면 크게 보기 (아무 곳이나 누르면 닫힘)
 const big=document.createElement('div');big.id='admBig';big.hidden=true;big.innerHTML='<img alt=""><span>아무 곳이나 누르면 닫혀요</span>';adm.append(big);
