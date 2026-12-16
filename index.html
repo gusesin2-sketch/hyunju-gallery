@@ -295,6 +295,7 @@ const glow=tex(256,256,(g,w)=>{const r=g.createRadialGradient(w/2,w*.42,0,w/2,w/
 const glowM=new THREE.MeshBasicMaterial({map:glow,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
 const frameM=goldM;
 const matM=new THREE.MeshStandardMaterial({color:0xf5f1e8,roughness:.9});
+const lampM=new THREE.MeshBasicMaterial({color:0xfff0d2,toneMapped:false,side:THREE.DoubleSide});
 const urls=[],canv=[],labels=[],labelMeshes=[],hallGrp=new THREE.Group();scene.add(hallGrp);
 function drawLabel(i){const cv=labels[i],d=ART[i];cv.width=512;cv.height=256;const g=cv.getContext('2d');
   g.fillStyle='#fdfaf6';g.fillRect(0,0,512,256);g.fillStyle='#4a3430';
@@ -312,6 +313,13 @@ function hang(h){
   const gl=plane(d.w*2.6,d.h*2.6,glowM);gl.position.set(0,.2,.004);grp.add(gl);
   const fr=new THREE.Mesh(new THREE.BoxGeometry(d.w+.26,d.h+.26,.05),frameM);fr.position.z=.025;grp.add(fr);
   const mt=plane(d.w+.18,d.h+.18,matM);mt.position.z=.051;grp.add(mt);
+  // 그림 조명 (액자 위에 달린 가는 황동 픽처 라이트)
+  {const hw=Math.min(.7,Math.max(.4,d.w*.42)),ty=d.h/2+.13,lg=new THREE.Group();lg.position.set(0,ty+.16,0);grp.add(lg);
+   const plate=new THREE.Mesh(new THREE.BoxGeometry(.07,.05,.015),goldM);plate.position.set(0,0,.008);lg.add(plate);
+   const arm=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.22,8),goldM);arm.rotation.x=Math.PI/2-.35;arm.position.set(0,.035,.1);lg.add(arm);
+   const hood=new THREE.Mesh(new THREE.CylinderGeometry(.032,.032,hw,16,1,false,0,Math.PI),goldM);hood.rotation.set(0,0,Math.PI/2);hood.position.set(0,.07,.2);lg.add(hood);
+   [-1,1].forEach(sd=>{const cap=new THREE.Mesh(new THREE.CircleGeometry(.032,16,0,Math.PI),goldM);cap.rotation.y=sd*Math.PI/2;cap.rotation.z=Math.PI/2;cap.position.set(sd*hw/2,.07,.2);lg.add(cap)});
+   const bulb=new THREE.Mesh(new THREE.PlaneGeometry(hw-.04,.03),lampM);bulb.rotation.x=Math.PI/2;bulb.position.set(0,.062,.2);lg.add(bulb)}
   const cv=paint(i);canv.push(cv);const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;
   const pic=plane(d.w,d.h,new THREE.MeshBasicMaterial({map:t}));pic.position.z=.053;pic.userData.own=1;grp.add(pic);
   labels[i]=document.createElement('canvas');const lt=new THREE.CanvasTexture(labels[i]);lt.encoding=THREE.sRGBEncoding;
