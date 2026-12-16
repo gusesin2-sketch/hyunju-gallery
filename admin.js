@@ -25,6 +25,11 @@ st.textContent=`
 #adm .row input{margin:2px 0 6px;padding:8px 10px}
 #adm .acts{display:flex;gap:6px;flex-wrap:wrap}
 #adm .del{color:#a4423a}
+#adm .acts[hidden]{display:none}
+#adm .ask{background:#fbeeea;border:1px solid #e9c3b9;border-radius:12px;padding:10px 12px;margin-top:4px}
+#adm .ask span{display:block;font-size:15px;color:#6b4740;margin-bottom:8px;font-weight:600}
+#adm .ask div{display:flex;gap:8px}#adm .ask button{flex:1;min-height:44px;font-size:16px}
+#adm .ask .yes{background:#b5524a;border-color:#b5524a;color:#fff;font-weight:600}
 #adm .msg{min-height:24px;margin:8px 0;color:#8a5a52;font-weight:600}
 #adm .pick{display:block;border:2px dashed #d7b9ad;border-radius:14px;padding:16px;text-align:center;color:#8a5a52;margin-bottom:10px;cursor:pointer}
 #adm .pick img{max-width:100%;max-height:220px;display:block;margin:0 auto 6px;border-radius:6px}
@@ -180,9 +185,13 @@ async function render(okMsg){
       if(cnt(h)>=HALL){m.textContent=h+'관은 15점이 다 찼어요.';e.target.value=cur;return}
       run(e.target,async()=>{const [it]=list.splice(i,1);it.hall=h;list.push(it);await saveList(`${h}관으로 옮김: `+(it.title||it.file))},`"${p.title||''}"을(를) ${h}관으로 옮겼어요.`)};
     row.querySelector('.sv').onclick=e=>run(e.target,async()=>{p.title=row.querySelector('.t').value.trim();p.artist=row.querySelector('.a').value.trim();await saveList('그림 정보 수정: '+p.title)},'수정했어요.');
-    row.querySelector('.del').onclick=e=>{
-      if(e.target.dataset.ok!=='1'){e.target.dataset.ok='1';e.target.textContent='정말 내릴까요?';return}
-      run(e.target,async()=>{list.splice(i,1);await saveList('그림 내리기: '+(p.title||p.file));
+    row.querySelector('.del').onclick=()=>{
+      // 내리기를 누르면 그 자리에 확인 상자가 나옴: [내리기] [취소]
+      const acts=row.querySelector('.acts'),box=document.createElement('div');box.className='ask';
+      box.innerHTML=`<span>"${esc(p.title||'이 그림')}"을(를) 전시에서 내릴까요?</span><div><button class="sm yes">내리기</button><button class="sm no">취소</button></div>`;
+      acts.hidden=true;acts.after(box);
+      box.querySelector('.no').onclick=()=>{box.remove();acts.hidden=false};
+      box.querySelector('.yes').onclick=e=>run(e.target,async()=>{list.splice(i,1);await saveList('그림 내리기: '+(p.title||p.file));
         try{const r=await api('/contents/paintings/'+encodeURIComponent(p.file)+'?ref='+BR);await api('/contents/paintings/'+encodeURIComponent(p.file),{method:'DELETE',body:JSON.stringify({message:'파일 삭제: '+p.file,sha:r.sha,branch:BR})})}catch(er){}
       },'그림을 내렸어요.')};
   });
