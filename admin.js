@@ -153,7 +153,7 @@ async function render(okMsg){
   body.innerHTML=`
   <h3>${cur}관에 새 그림 걸기</h3>
   ${full?`<p class="note">${cur}관은 15점이 다 찼어요. 위에서 다른 관을 골라주세요.</p>`:`
-  <label class="pick"><input type="file" accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp" id="file" hidden><span id="pv">여기를 눌러 폰에서 그림을 골라요</span></label>
+  <label class="pick"><input type="file" accept="image/*" id="file" hidden><span id="pv">여기를 눌러 폰에서 그림을 골라요</span></label>
   <label class="sm alt"><input type="file" id="file2" hidden>사진이 안 보이면: 다운로드·파일에서 찾기</label>
   <input type="text" id="nt" placeholder="그림 제목">
   <input type="text" id="na" placeholder="작가 이름" value="${esc(ls.get(AKEY)||'현주')}">
