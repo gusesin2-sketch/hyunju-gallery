@@ -110,10 +110,16 @@ try{const list=await (await fetch('paintings/list.json',{cache:'no-cache'})).jso
     const imgs=await Promise.all(list.map(p=>new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src='paintings/'+encodeURIComponent(p.file)})));
     const ok=list.map((p,i)=>[p,imgs[i]]).filter(x=>x[1]);
     if(ok.length)ART=ok.map(([p,im])=>{const a=im.naturalWidth/im.naturalHeight;let h=1.55,w=h*a;if(w>2.1){w=2.1;h=w/a}if(h>1.8){h=1.8;w=h*a}
-      return{t:String(p.title||''),a:String(p.artist||''),w,h,im,src:im.src}})}}catch(e){}
+      return{t:String(p.title||''),a:String(p.artist||''),w,h,im,src:im.src,hall:p.hall}})}}catch(e){}
 
 // 15점씩 1관, 2관…으로 나눔
-const HALL=15,ALL=ART,halls=Math.max(1,Math.ceil(ALL.length/HALL));
+// 그림마다 정해 둔 관(hall)에 걸고, 관이 정해지지 않은 그림은 앞 관부터 빈자리에 채움 (관마다 최대 15점)
+const HALL=15,HG=[];
+{const room=h=>(HG[h]=HG[h]||[]).length<HALL;
+  ART.forEach(d=>{const h=(d.hall|0)-1;if(h>=0&&h<50&&room(h))HG[h].push(d)});
+  ART.forEach(d=>{const h=(d.hall|0)-1;if(h>=0&&h<50&&HG[h].includes(d))return;let k=0;while(!room(k))k++;HG[k].push(d)})}
+for(let h=0;h<HG.length;h++)HG[h]=HG[h]||[];
+const halls=Math.max(1,HG.length);
 
 function tex(w,h,f){const cv=document.createElement('canvas');cv.width=w;cv.height=h;f(cv.getContext('2d'),w,h);const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;return t}
 
@@ -334,7 +340,7 @@ function drawLabel(i){const cv=labels[i],d=ART[i];cv.width=512;cv.height=256;con
 function hang(h){
   hallGrp.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();if(o.userData.own)[].concat(o.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})});
   hallGrp.clear();canv.length=0;labels.length=0;labelMeshes.length=0;urls.length=0;
-  ART=ALL.slice(h*HALL,h*HALL+HALL);
+  ART=HG[h]||[];
   ART.forEach((d,i)=>{
   // 입구 왼쪽 벽 → 정면 벽(왼쪽에서 오른쪽) → 오른쪽 벽(안쪽에서 입구 쪽) 순서로 한 방향으로 걸림
   const wall=Math.floor(i/PER),k=i%PER,off=(k-(PER-1)/2)*GAP,grp=new THREE.Group();
@@ -447,7 +453,7 @@ function texts(){drawSign();labelMeshes.forEach((m,i)=>{drawLabel(i);m.material[
 // 시작 화면: 입구 바깥에서 관 고르기 → 걸어서 입장
 const menu=document.createElement('div');menu.id='menu';
 menu.innerHTML='<div class="mh">관람하실 전시관을<br>골라 입장하세요</div><div class="mbs"></div>';
-for(let h=0;h<halls;h++){const b=document.createElement('button'),n=Math.min(HALL,ALL.length-h*HALL);b.innerHTML='<b></b>';
+for(let h=0;h<halls;h++){if(!HG[h].length&&h)continue;const b=document.createElement('button');b.innerHTML='<b></b>';
   b.querySelector('b').textContent=(h+1)+'관';b.onclick=()=>enter(h);menu.querySelector('.mbs').appendChild(b)}
 $('app').appendChild(menu);
 const exitTip=document.createElement('div');exitTip.id='exitTip';exitTip.textContent='입구를 누르면 밖으로 나가요';$('app').appendChild(exitTip);
@@ -464,6 +470,6 @@ Promise.race([Promise.all(['150px "Nanum Brush Script"','170px "Great Vibes"','7
 try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));
 </script>
-<script src="admin.js?v=3"></script>
+<script src="admin.js?v=4"></script>
 </body>
 </html>

@@ -31,11 +31,17 @@ st.textContent=`
 #adm ol{padding-left:20px;margin:6px 0 12px}
 #adm a{color:#a05a4e}
 #adm .note{font-size:14px;color:#7d6660}
+#adm h2{gap:8px}#adm h2>span:first-child{white-space:nowrap}
+#tabs{display:flex;gap:6px;flex:1;overflow-x:auto;padding:2px}
+#tabs button{border:1px solid #dcc6bb;background:#fff;color:#6b4740;border-radius:999px;min-height:36px;padding:0 13px;font:600 15px system-ui,sans-serif;white-space:nowrap}
+#tabs button.on{background:#b9786c;border-color:#b9786c;color:#fff}
+#tabs small{font-weight:400;opacity:.8;margin-left:2px}
+#adm select{font-size:15px;min-height:40px;border:1px solid #dcc6bb;border-radius:9px;background:#fff;color:#6b4740;padding:0 6px}
 `;
 document.head.appendChild(st);
 
 const gear=document.createElement('button');gear.id='gear';gear.setAttribute('aria-label','그림 추가·관리');gear.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="15" height="13" rx="1.5"/><path d="M2.5 14l4-4 3.5 3.5 2.5-2.5 5 5"/><circle cx="7" cy="8" r="1.3"/><path d="M19.5 15v6M16.5 18h6"/></svg>';
-const adm=document.createElement('div');adm.id='adm';adm.hidden=true;adm.innerHTML='<div class="card"><h2>그림 관리 <button class="x" aria-label="닫기">×</button></h2><div id="admBody"></div></div>';
+const adm=document.createElement('div');adm.id='adm';adm.hidden=true;adm.innerHTML='<div class="card"><h2><span>그림 관리</span><span id="tabs"></span><button class="x" aria-label="닫기">×</button></h2><div id="admBody"></div></div>';
 (document.getElementById('app')||document.body).append(gear);document.body.append(adm);
 const body=adm.querySelector('#admBody');
 ['pointerdown','pointermove','pointerup','touchstart','touchmove','wheel'].forEach(t=>adm.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
@@ -53,9 +59,13 @@ async function api(path,opt={}){
   if(!r.ok){let t='';try{t=(await r.json()).message||''}catch(x){}const e=new Error(r.status);e.status=r.status;e.code=r.status+' '+t;throw e}
   return r.status===204?null:r.json();
 }
-let list=[],sha=null,busy=false;
+let list=[],sha=null,busy=false,cur=1;
+const HALL=15,cnt=h=>list.filter(p=>p.hall===h).length;
+// 관이 정해지지 않은 그림은 앞 관부터 빈자리에 채워 넣음 (전시 화면과 같은 규칙)
+function normalize(){const n={};list.forEach(p=>{const h=p.hall|0;if(h>=1&&h<=50&&(n[h]||0)<HALL){p.hall=h;n[h]=(n[h]||0)+1}else p.hall=0});
+  list.forEach(p=>{if(p.hall)return;let k=1;while((n[k]||0)>=HALL)k++;p.hall=k;n[k]=(n[k]||0)+1})}
 async function load(){
-  try{const r=await api('/contents/paintings/list.json?ref='+BR);sha=r.sha;list=JSON.parse(b64d(r.content));if(!Array.isArray(list))list=[]}
+  try{const r=await api('/contents/paintings/list.json?ref='+BR);sha=r.sha;list=JSON.parse(b64d(r.content));if(!Array.isArray(list))list=[];normalize()}
   catch(e){if(e.status===404){sha=null;list=[]}else throw e}
 }
 async function saveList(msg){
@@ -119,38 +129,47 @@ async function render(okMsg){
   if(!ls.get(KEY))return setup();
   body.innerHTML='<div class="msg">불러오는 중…</div>';
   try{await load()}catch(e){body.innerHTML=`<div class="msg">${esc(errText(e))}</div><button class="sm" id="reTok">열쇠 다시 넣기</button>`;body.querySelector('#reTok').onclick=()=>{ls.set(KEY,'');setup()};return}
+  const top=Math.max(0,...list.map(p=>p.hall)),T=Math.max(3,top>=3?top+1:3,cur);
+  const tabs=adm.querySelector('#tabs');tabs.innerHTML='';
+  for(let h=1;h<=T;h++){const b=document.createElement('button');b.className=h===cur?'on':'';b.innerHTML=`${h}관<small>${cnt(h)}/${HALL}</small>`;b.onclick=()=>{if(busy)return;cur=h;render()};tabs.append(b)}
+  const idx=list.map((p,i)=>p.hall===cur?i:-1).filter(i=>i>=0),full=idx.length>=HALL;
+  const opts=k=>Array.from({length:T},(_,h)=>`<option value="${h+1}" ${h+1===k?'selected':''}>${h+1}관</option>`).join('');
   body.innerHTML=`
-  <h3>새 그림 걸기</h3>
+  <h3>${cur}관에 새 그림 걸기</h3>
+  ${full?`<p class="note">${cur}관은 15점이 다 찼어요. 위에서 다른 관을 골라주세요.</p>`:`
   <label class="pick"><input type="file" accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp" id="file" hidden><span id="pv">여기를 눌러 폰에서 그림을 골라요</span></label>
   <input type="text" id="nt" placeholder="그림 제목">
   <input type="text" id="na" placeholder="작가 이름" value="${esc(ls.get(AKEY)||'현주')}">
-  <button class="btn" id="add">벽에 걸기</button>
+  <button class="btn" id="add">${cur}관 벽에 걸기</button>`}
   <div class="msg">${esc(okMsg||'')}</div>
   ${changed?'<p class="note">바뀐 내용은 1~2분 뒤 모든 폰에 보여요. <button class="sm" id="rl">지금 새로고침</button></p>':''}
-  <h3>걸린 그림 ${list.length}점</h3>
-  ${list.length?'':'<p class="note">아직 걸린 그림이 없어서 샘플 그림이 보이고 있어요.</p>'}
-  <div id="rows">${list.map((p,i)=>`<div class="row" data-i="${i}">
+  <h3>${cur}관에 걸린 그림 ${idx.length}점</h3>
+  ${list.length?(idx.length?'':'<p class="note">이 관에는 아직 걸린 그림이 없어요.</p>'):'<p class="note">아직 걸린 그림이 없어서 샘플 그림이 보이고 있어요.</p>'}
+  <div id="rows">${idx.map((i,n)=>{const p=list[i];return`<div class="row" data-i="${i}" data-n="${n}">
      <img src="paintings/${encodeURIComponent(p.file)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
      <div><input type="text" class="t" value="${esc(p.title||'')}" aria-label="제목"><input type="text" class="a" value="${esc(p.artist||'')}" aria-label="작가">
-     <div class="acts"><button class="sm up" ${i?'':'disabled'} aria-label="앞으로">↑</button><button class="sm dn" ${i<list.length-1?'':'disabled'} aria-label="뒤로">↓</button><button class="sm sv">수정 저장</button><button class="sm del">내리기</button></div></div></div>`).join('')}</div>
-  <p class="note" style="margin-top:20px">목록 순서대로 왼쪽 벽 → 정면 벽 → 오른쪽 벽에 5점씩 걸려요. 15점이 넘으면 16번째부터 2관이 되고, 시작 화면에서 관을 골라 입장해요. <button class="sm" id="out">이 폰에서 열쇠 지우기</button></p>`;
+     <div class="acts"><button class="sm up" ${n?'':'disabled'} aria-label="앞으로">↑</button><button class="sm dn" ${n<idx.length-1?'':'disabled'} aria-label="뒤로">↓</button><button class="sm sv">수정 저장</button><select class="mv" aria-label="다른 관으로 옮기기">${opts(cur)}</select><button class="sm del">내리기</button></div></div></div>`}).join('')}</div>
+  <p class="note" style="margin-top:20px">관마다 15점까지 걸 수 있어요. 목록 순서대로 왼쪽 벽 → 정면 벽 → 오른쪽 벽에 5점씩 걸리고, 시작 화면에서 관을 골라 입장해요. <button class="sm" id="out">이 폰에서 열쇠 지우기</button></p>`;
   const f=body.querySelector('#file'),pv=body.querySelector('#pv');let picked=null;
-  f.onchange=()=>{picked=f.files[0];if(!picked)return;pv.innerHTML='';const im=document.createElement('img');im.src=URL.createObjectURL(picked);pv.append(im,document.createTextNode('다른 그림을 고르려면 다시 눌러요'))};
-  body.querySelector('#add').onclick=e=>{
+  if(f)f.onchange=()=>{picked=f.files[0];if(!picked)return;pv.innerHTML='';const im=document.createElement('img');im.src=URL.createObjectURL(picked);pv.append(im,document.createTextNode('다른 그림을 고르려면 다시 눌러요'))};
+  if(!full)body.querySelector('#add').onclick=e=>{
     const t=body.querySelector('#nt').value.trim(),a=body.querySelector('#na').value.trim(),m=body.querySelector('.msg');
-    if(!picked){m.textContent='먼저 그림을 골라주세요.';return}if(!t){m.textContent='제목을 적어주세요.';return}
+    if(!picked){m.textContent='먼저 그림을 골라주세요.';return}if(cnt(cur)>=HALL){m.textContent=cur+'관은 15점이 다 찼어요.';return}if(!t){m.textContent='제목을 적어주세요.';return}
     run(e.target,async()=>{
       const data=await shrink(picked),d=new Date(),name=`p-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${Date.now().toString(36)}.jpg`;
       await api('/contents/paintings/'+name,{method:'PUT',body:JSON.stringify({message:'그림 추가: '+t,branch:BR,content:data})});
-      list.push({file:name,title:t,artist:a});await saveList('목록에 추가: '+t);ls.set(AKEY,a);
-    },`"${t}"을(를) 걸었어요.`);
+      list.push({file:name,title:t,artist:a,hall:cur});await saveList('목록에 추가: '+t);ls.set(AKEY,a);
+    },`"${t}"을(를) ${cur}관에 걸었어요.`);
   };
   const rl=body.querySelector('#rl');if(rl)rl.onclick=()=>location.reload();
   body.querySelector('#out').onclick=()=>{ls.set(KEY,'');setup()};
-  body.querySelectorAll('.row').forEach(row=>{const i=+row.dataset.i,p=list[i];
+  body.querySelectorAll('.row').forEach(row=>{const i=+row.dataset.i,n=+row.dataset.n,p=list[i];
     const swap=(j,btn)=>run(btn,async()=>{[list[i],list[j]]=[list[j],list[i]];await saveList('순서 변경')},'순서를 바꿨어요.');
-    row.querySelector('.up').onclick=e=>swap(i-1,e.target);
-    row.querySelector('.dn').onclick=e=>swap(i+1,e.target);
+    row.querySelector('.up').onclick=e=>swap(idx[n-1],e.target);
+    row.querySelector('.dn').onclick=e=>swap(idx[n+1],e.target);
+    row.querySelector('.mv').onchange=e=>{const h=+e.target.value;if(h===cur)return;const m=body.querySelector('.msg');
+      if(cnt(h)>=HALL){m.textContent=h+'관은 15점이 다 찼어요.';e.target.value=cur;return}
+      run(e.target,async()=>{const [it]=list.splice(i,1);it.hall=h;list.push(it);await saveList(`${h}관으로 옮김: `+(it.title||it.file))},`"${p.title||''}"을(를) ${h}관으로 옮겼어요.`)};
     row.querySelector('.sv').onclick=e=>run(e.target,async()=>{p.title=row.querySelector('.t').value.trim();p.artist=row.querySelector('.a').value.trim();await saveList('그림 정보 수정: '+p.title)},'수정했어요.');
     row.querySelector('.del').onclick=e=>{
       if(e.target.dataset.ok!=='1'){e.target.dataset.ok='1';e.target.textContent='정말 내릴까요?';return}
