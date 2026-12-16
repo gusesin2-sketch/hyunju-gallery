@@ -56,7 +56,11 @@ const adm=document.createElement('div');adm.id='adm';adm.hidden=true;adm.innerHT
 (document.getElementById('app')||document.body).append(gear);document.body.append(adm);
 const body=adm.querySelector('#admBody');
 ['pointerdown','pointermove','pointerup','touchstart','touchmove','wheel'].forEach(t=>adm.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
-let mode='art';
+let mode='art',shared=null;
+// 갤러리 앱에서 "공유" → 이 앱으로 보낸 사진: 서비스 워커가 잠깐 보관해 둔 것을 꺼내서 그림 걸기 칸에 넣음
+if(/[?&]share=1/.test(location.search)){history.replaceState(null,'',location.pathname);
+  (async()=>{try{const c=await caches.open('hg-share'),r=await c.match('shared-image');if(!r)return;const b=await r.blob();await c.delete('shared-image');
+    shared=new File([b],decodeURIComponent(r.headers.get('x-name')||'shared.jpg'),{type:b.type||'image/jpeg'});mode='art';adm.hidden=false;render()}catch(e){}})()}
 gear.addEventListener('click',()=>{mode='art';adm.hidden=false;render()});
 window.hgOpenMusic=()=>{mode='music';adm.hidden=false;render()};
 adm.querySelector('.x').addEventListener('click',close);
@@ -170,7 +174,9 @@ async function render(okMsg){
   const f=body.querySelector('#file'),f2=body.querySelector('#file2'),pv=body.querySelector('#pv');let picked=null;
   // 사진 앱에 안 뜨는 그림(다운로드 폴더 등)은 파일 앱에서 고를 수 있게
   if(f2)f2.onchange=()=>{f.files=f2.files;f.onchange()};
-  if(f)f.onchange=()=>{picked=f.files[0];if(!picked)return;pv.innerHTML='';const im=document.createElement('img');im.src=URL.createObjectURL(picked);pv.append(im,document.createTextNode('다른 그림을 고르려면 다시 눌러요'))};
+  const showPick=file=>{picked=file;if(!picked)return;pv.innerHTML='';const im=document.createElement('img');im.src=URL.createObjectURL(picked);pv.append(im,document.createTextNode('다른 그림을 고르려면 다시 눌러요'))};
+  if(f)f.onchange=()=>showPick(f.files[0]);
+  if(f&&shared){showPick(shared);shared=null;const nt=body.querySelector('#nt');if(nt)nt.focus()}
   if(!full)body.querySelector('#add').onclick=e=>{
     const t=body.querySelector('#nt').value.trim(),a=body.querySelector('#na').value.trim(),m=body.querySelector('.msg');
     if(!picked){m.textContent='먼저 그림을 골라주세요.';return}if(cnt(cur)>=HALL){m.textContent=cur+'관은 15점이 다 찼어요.';return}if(!t){m.textContent='제목을 적어주세요.';return}
