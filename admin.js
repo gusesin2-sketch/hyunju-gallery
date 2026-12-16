@@ -66,7 +66,7 @@ function errText(e){
   if(e.status===401)return '열쇠(토큰)가 맞지 않아요. 아래에서 열쇠를 지우고 다시 넣어주세요.';
   if(e.status===403||e.status===404)return '저장 권한이 없어요. 열쇠를 만들 때 Contents를 "Read and write"로 골랐는지 확인해주세요.';
   if(e.status===409)return '다른 곳에서 동시에 바뀌었어요. 창을 닫았다 다시 열어주세요.';
-  if(e.message==='img')return '이 그림 파일을 열 수 없어요. JPG나 PNG 파일인지 확인해주세요. (HEIC 사진이면 JPG로 바꿔서 올려주세요)';
+  if(e.message==='img')return '이 그림 파일을 열 수 없어요. 다른 사진으로 해보시고, 계속 안 되면 알려주세요.';
   return '저장하지 못했어요. 다시 해보시고, 계속 안 되면 이 문구를 알려주세요. (오류: '+(e.code||e.message||'알 수 없음')+')';
 }
 async function run(btn,fn,okMsg){
@@ -74,11 +74,26 @@ async function run(btn,fn,okMsg){
   try{await fn();render(okMsg)}catch(e){if(m)m.textContent=errText(e);if(btn)btn.disabled=false}finally{busy=false}
 }
 
-// 큰 스캔 파일은 긴 변 2400px JPG로 줄여서 저장
-function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
-  im.onload=()=>{const s=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);
-    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.9).split(',')[1])};
-  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+// 어떤 사진 파일이든(JPG, PNG, HEIC 등) 긴 변 2400px JPG로 바꿔서 저장
+function loadScript(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
+function viaImg(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>res(im);im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+async function decode(blob){
+  try{return await createImageBitmap(blob,{imageOrientation:'from-image'})}catch(e){}
+  try{return await viaImg(blob)}catch(e){}
+  return null;
+}
+async function shrink(file){
+  let src=await decode(file);
+  if(!src){ // HEIC/HEIF 같은 사진 형식은 변환 도구로 JPG로 바꿈
+    try{if(!window.heic2any)await loadScript('https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js');
+      let out=await heic2any({blob:file,toType:'image/jpeg',quality:.92});if(Array.isArray(out))out=out[0];src=await decode(out)}catch(e){}
+  }
+  if(!src)throw new Error('img');
+  const W=src.width||src.naturalWidth,H=src.height||src.naturalHeight,s=Math.min(1,2400/Math.max(W,H)),c=document.createElement('canvas');
+  c.width=Math.round(W*s);c.height=Math.round(H*s);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(src,0,0,c.width,c.height);
+  if(src.close)src.close();
+  return c.toDataURL('image/jpeg',.9).split(',')[1];
+}
 
 function setup(){
   body.innerHTML=`
@@ -106,7 +121,7 @@ async function render(okMsg){
   try{await load()}catch(e){body.innerHTML=`<div class="msg">${esc(errText(e))}</div><button class="sm" id="reTok">열쇠 다시 넣기</button>`;body.querySelector('#reTok').onclick=()=>{ls.set(KEY,'');setup()};return}
   body.innerHTML=`
   <h3>새 그림 걸기</h3>
-  <label class="pick"><input type="file" accept="image/*" id="file" hidden><span id="pv">여기를 눌러 폰에서 그림을 골라요</span></label>
+  <label class="pick"><input type="file" accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp" id="file" hidden><span id="pv">여기를 눌러 폰에서 그림을 골라요</span></label>
   <input type="text" id="nt" placeholder="그림 제목">
   <input type="text" id="na" placeholder="작가 이름" value="${esc(ls.get(AKEY)||'현주')}">
   <button class="btn" id="add">벽에 걸기</button>
@@ -118,7 +133,7 @@ async function render(okMsg){
      <img src="paintings/${encodeURIComponent(p.file)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
      <div><input type="text" class="t" value="${esc(p.title||'')}" aria-label="제목"><input type="text" class="a" value="${esc(p.artist||'')}" aria-label="작가">
      <div class="acts"><button class="sm up" ${i?'':'disabled'} aria-label="앞으로">↑</button><button class="sm dn" ${i<list.length-1?'':'disabled'} aria-label="뒤로">↓</button><button class="sm sv">수정 저장</button><button class="sm del">내리기</button></div></div></div>`).join('')}</div>
-  <p class="note" style="margin-top:20px">순서대로 입구에서부터 왼쪽 벽, 오른쪽 벽에 번갈아 걸려요. <button class="sm" id="out">이 폰에서 열쇠 지우기</button></p>`;
+  <p class="note" style="margin-top:20px">목록 순서대로 입구 왼쪽 벽부터 안쪽으로 걸리고, 이어서 오른쪽 벽을 따라 입구 쪽으로 돌아 나와요. <button class="sm" id="out">이 폰에서 열쇠 지우기</button></p>`;
   const f=body.querySelector('#file'),pv=body.querySelector('#pv');let picked=null;
   f.onchange=()=>{picked=f.files[0];if(!picked)return;pv.innerHTML='';const im=document.createElement('img');im.src=URL.createObjectURL(picked);pv.append(im,document.createTextNode('다른 그림을 고르려면 다시 눌러요'))};
   body.querySelector('#add').onclick=e=>{

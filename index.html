@@ -215,7 +215,8 @@ function drawLabel(i){const cv=labels[i],d=ART[i];cv.width=512;cv.height=256;con
   g.fillStyle='#fdfaf6';g.fillRect(0,0,512,256);g.strokeStyle='#d3ab6a';g.lineWidth=8;g.strokeRect(4,4,504,248);g.fillStyle='#4a3430';
   g.font='700 50px "Gowun Batang",serif';g.fillText(d.t,36,108,440);g.font='34px "Gowun Batang",serif';g.fillStyle='#6a6058';g.fillText(d.a,36,172,440)}
 ART.forEach((d,i)=>{
-  const side=i%2?1:-1,z=-1-Math.floor(i/2)*GAP-(side>0?GAP/2:0),grp=new THREE.Group();
+  // 입구 왼쪽 벽에서 안쪽으로, 이어서 오른쪽 벽을 따라 입구 쪽으로 한 방향으로 걸림
+  const side=i<per?-1:1,z=-1-(i<per?i:per-1-(i-per))*GAP,grp=new THREE.Group();
   grp.position.set(side*(RW/2-.01),CY,z);grp.rotation.y=side>0?-Math.PI/2:Math.PI/2;
   const gl=plane(d.w*2.6,d.h*2.6,glowM);gl.position.set(0,.2,.004);grp.add(gl);
   const fr=new THREE.Mesh(new THREE.BoxGeometry(d.w+.26,d.h+.26,.05),frameM);fr.position.z=.025;grp.add(fr);
