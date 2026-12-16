@@ -25,6 +25,10 @@ st.textContent=`
 #adm .row input{margin:2px 0 6px;padding:8px 10px}
 #adm .acts{display:flex;gap:6px;flex-wrap:wrap}
 #adm .del{color:#a4423a}
+#adm .prow img,#adm .row img{cursor:zoom-in}
+#admBig{position:fixed;inset:0;z-index:30;background:#1d1412e6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;box-sizing:border-box}
+#admBig[hidden]{display:none}#admBig img{max-width:100%;max-height:calc(100% - 40px);object-fit:contain;border-radius:6px;box-shadow:0 8px 30px #0008}
+#admBig span{color:#f3e4dc;font-size:14px;opacity:.8}
 #adm .pick[hidden]{display:none}#adm .btn[hidden]{display:none}#adm .prow{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:8px 0}#adm .prow img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#eee}#adm .prow input{margin:2px 0 6px;padding:8px 10px}
 #adm .alt{display:flex;align-items:center;justify-content:center;margin:-2px 0 12px;font-size:14px;cursor:pointer}
 #adm .acts[hidden]{display:none}
@@ -56,6 +60,10 @@ const gear=document.createElement('button');gear.id='gear';gear.setAttribute('ar
 const adm=document.createElement('div');adm.id='adm';adm.hidden=true;adm.innerHTML='<div class="card"><h2><span>그림 관리</span><span id="tabs"></span><button class="x" aria-label="닫기">×</button></h2><div id="admBody"></div></div>';
 (document.getElementById('app')||document.body).append(gear);document.body.append(adm);
 const body=adm.querySelector('#admBody');
+// 작은 그림을 누르면 크게 보기 (아무 곳이나 누르면 닫힘)
+const big=document.createElement('div');big.id='admBig';big.hidden=true;big.innerHTML='<img alt=""><span>아무 곳이나 누르면 닫혀요</span>';adm.append(big);
+big.addEventListener('click',()=>{big.hidden=true});
+body.addEventListener('click',e=>{const im=e.target.closest('.prow img,.row img');if(!im||!im.src)return;big.querySelector('img').src=im.src;big.hidden=false});
 ['pointerdown','pointermove','pointerup','touchstart','touchmove','wheel'].forEach(t=>adm.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
 let mode='art',shared=null,picks=[];
 // 갤러리 앱에서 "공유" → 이 앱으로 보낸 사진: 서비스 워커가 잠깐 보관해 둔 것을 꺼내서 그림 걸기 칸에 넣음
