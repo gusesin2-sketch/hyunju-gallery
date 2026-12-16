@@ -25,6 +25,7 @@ st.textContent=`
 #adm .row input{margin:2px 0 6px;padding:8px 10px}
 #adm .acts{display:flex;gap:6px;flex-wrap:wrap}
 #adm .del{color:#a4423a}
+#adm .pick[hidden]{display:none}#adm .btn[hidden]{display:none}#adm .prow{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:8px 0}#adm .prow img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#eee}#adm .prow input{margin:2px 0 6px;padding:8px 10px}
 #adm .alt{display:flex;align-items:center;justify-content:center;margin:-2px 0 12px;font-size:14px;cursor:pointer}
 #adm .acts[hidden]{display:none}
 #adm .ask{margin-top:4px}
@@ -56,7 +57,7 @@ const adm=document.createElement('div');adm.id='adm';adm.hidden=true;adm.innerHT
 (document.getElementById('app')||document.body).append(gear);document.body.append(adm);
 const body=adm.querySelector('#admBody');
 ['pointerdown','pointermove','pointerup','touchstart','touchmove','wheel'].forEach(t=>adm.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
-let mode='art',shared=null;
+let mode='art',shared=null,picks=[];
 // 갤러리 앱에서 "공유" → 이 앱으로 보낸 사진: 서비스 워커가 잠깐 보관해 둔 것을 꺼내서 그림 걸기 칸에 넣음
 if(/[?&]share=1/.test(location.search)){history.replaceState(null,'',location.pathname);
   (async()=>{try{const c=await caches.open('hg-share'),r=await c.match('shared-image');if(!r)return;const b=await r.blob();await c.delete('shared-image');
@@ -157,10 +158,9 @@ async function render(okMsg){
   body.innerHTML=`
   <h3>${cur}관에 새 그림 걸기</h3>
   ${full?`<p class="note">${cur}관은 15점이 다 찼어요. 위에서 다른 관을 골라주세요.</p>`:`
-  <label class="pick"><input type="file" accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp" id="file" hidden><span id="pv">여기를 눌러 사진을 골라요</span></label>
-  <input type="text" id="nt" placeholder="그림 제목">
-  <input type="text" id="na" placeholder="작가 이름" value="${esc(ls.get(AKEY)||'현주')}">
-  <button class="btn" id="add">벽에 걸기</button>`}
+  <div id="picks"></div>
+  <label class="pick"><input type="file" accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp" id="file" multiple hidden><span id="pv">여기를 눌러 사진을 골라요 (여러 장 가능)</span></label>
+  <button class="btn" id="add" hidden>모두 벽에 걸기</button>`}
   <div class="msg">${esc(okMsg||'')}</div>
   ${changed?'<p class="note">바뀐 내용은 1~2분 뒤 모든 폰에 보여요. <button class="sm" id="rl">지금 새로고침</button></p>':''}
   <h3>${cur}관에 걸린 그림 ${idx.length}점</h3>
@@ -172,18 +172,34 @@ async function render(okMsg){
   <p class="note" style="margin-top:20px"><button class="sm" id="out">이 폰에서 열쇠 지우기</button></p>`;
   const f=body.querySelector('#file'),f2=body.querySelector('#file2'),pv=body.querySelector('#pv');let picked=null;
   // 사진 앱에 안 뜨는 그림(다운로드 폴더 등)은 파일 앱에서 고를 수 있게
-  const showPick=file=>{picked=file;if(!picked)return;pv.innerHTML='';const im=document.createElement('img');im.src=URL.createObjectURL(picked);pv.append(im,document.createTextNode('다른 그림을 고르려면 다시 눌러요'))};
-  if(f)f.onchange=()=>showPick(f.files[0]);
-  if(f&&shared){showPick(shared);shared=null;const nt=body.querySelector('#nt');if(nt)nt.focus()}
-  if(!full)body.querySelector('#add').onclick=e=>{
-    const t=body.querySelector('#nt').value.trim(),a=body.querySelector('#na').value.trim(),m=body.querySelector('.msg');
-    if(!picked){m.textContent='먼저 그림을 골라주세요.';return}if(cnt(cur)>=HALL){m.textContent=cur+'관은 15점이 다 찼어요.';return}if(!t){m.textContent='제목을 적어주세요.';return}
-    run(e.target,async()=>{
-      const data=await shrink(picked),d=new Date(),name=`p-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${Date.now().toString(36)}.jpg`;
-      await api('/contents/paintings/'+name,{method:'PUT',body:JSON.stringify({message:'그림 추가: '+t,branch:BR,content:data})});NEW[name]='data:image/jpeg;base64,'+data;
-      list.push({file:name,title:t,artist:a,hall:cur});await saveList('목록에 추가: '+t);ls.set(AKEY,a);
-    },`"${t}"을(를) ${cur}관에 걸었어요.`);
-  };
+  // 여러 장 고르기: 고른 사진마다 제목·작가 칸이 생기고, "모두 벽에 걸기"로 한꺼번에 올림
+  const room=()=>HALL-cnt(cur),pbox=body.querySelector('#picks'),add=body.querySelector('#add');
+  const drawPicks=()=>{if(!pbox)return;pbox.innerHTML='';
+    picks.forEach((k,j)=>{const d=document.createElement('div');d.className='prow';
+      d.innerHTML=`<img alt=""><div><input type="text" class="t" placeholder="그림 제목" aria-label="제목"><input type="text" class="a" placeholder="작가 이름" aria-label="작가"><div class="acts"><button class="sm del">빼기</button></div></div>`;
+      d.querySelector('img').src=k.url;const ti=d.querySelector('.t'),ai=d.querySelector('.a');ti.value=k.t;ai.value=k.a;
+      ti.oninput=()=>k.t=ti.value;ai.oninput=()=>k.a=ai.value;
+      d.querySelector('.del').onclick=()=>{URL.revokeObjectURL(k.url);picks.splice(j,1);drawPicks()};pbox.append(d)});
+    if(pv)pv.textContent=picks.length?(picks.length<room()?'사진 더 고르기':''):'여기를 눌러 사진을 골라요 (여러 장 가능)';
+    if(pv)pv.parentElement.hidden=picks.length>=room();
+    if(add){add.hidden=!picks.length;add.textContent=`모두 벽에 걸기 (${picks.length}점)`}};
+  const addFiles=files=>{const m=body.querySelector('.msg'),def=ls.get(AKEY)||'현주';let over=0;
+    [...files].forEach(file=>{if(picks.length>=room()){over++;return}picks.push({file,url:URL.createObjectURL(file),t:'',a:def})});
+    if(m)m.textContent=over?`${cur}관에는 ${room()}점까지만 더 걸 수 있어서 ${over}장은 빼 두었어요.`:'';drawPicks()};
+  if(f)f.onchange=()=>{addFiles(f.files);f.value=''};
+  if(f&&shared){addFiles([shared]);shared=null}
+  drawPicks();
+  if(!full)add.onclick=e=>{const m=body.querySelector('.msg');
+    const miss=picks.findIndex(k=>!k.t.trim());if(miss>=0){m.textContent='제목을 모두 적어주세요.';const ip=pbox.querySelectorAll('.t')[miss];if(ip)ip.focus();return}
+    if(picks.length>room()){m.textContent=cur+'관 자리가 모자라요.';return}
+    const n=picks.length;
+    run(e.target,async()=>{let done=0;
+      try{for(const k of picks.slice()){m.textContent=`올리는 중… (${done+1}/${n})`;
+        const t=k.t.trim(),ar=k.a.trim(),data=await shrink(k.file),d=new Date(),name=`p-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${Date.now().toString(36)}${done}.jpg`;
+        await api('/contents/paintings/'+name,{method:'PUT',body:JSON.stringify({message:'그림 추가: '+t,branch:BR,content:data})});NEW[name]='data:image/jpeg;base64,'+data;
+        list.push({file:name,title:t,artist:ar,hall:cur});ls.set(AKEY,ar);URL.revokeObjectURL(k.url);picks.splice(picks.indexOf(k),1);done++}}
+      finally{if(done){m.textContent='저장하는 중…';await saveList(done>1?`목록에 ${done}점 추가`:'목록에 추가: '+list[list.length-1].title)}}
+    },`${n}점을 ${cur}관에 걸었어요.`)};
   const rl=body.querySelector('#rl');if(rl)rl.onclick=()=>location.reload();
   body.querySelector('#out').onclick=()=>{ls.set(KEY,'');setup()};
   body.querySelectorAll('.row').forEach(row=>{const i=+row.dataset.i,n=+row.dataset.n,p=list[i];
