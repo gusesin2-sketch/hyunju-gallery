@@ -157,8 +157,7 @@ async function render(okMsg){
   body.innerHTML=`
   <h3>${cur}관에 새 그림 걸기</h3>
   ${full?`<p class="note">${cur}관은 15점이 다 찼어요. 위에서 다른 관을 골라주세요.</p>`:`
-  <label class="pick"><input type="file" accept="image/*" id="file" hidden><span id="pv">여기를 눌러 폰에서 그림을 골라요</span></label>
-  <label class="sm alt"><input type="file" id="file2" hidden>사진이 안 보이면: 다운로드·파일에서 찾기</label>
+  <label class="pick"><input type="file" accept="image/*" id="file" hidden><span id="pv">여기를 눌러 사진을 골라요</span></label>
   <input type="text" id="nt" placeholder="그림 제목">
   <input type="text" id="na" placeholder="작가 이름" value="${esc(ls.get(AKEY)||'현주')}">
   <button class="btn" id="add">벽에 걸기</button>`}
@@ -173,7 +172,6 @@ async function render(okMsg){
   <p class="note" style="margin-top:20px"><button class="sm" id="out">이 폰에서 열쇠 지우기</button></p>`;
   const f=body.querySelector('#file'),f2=body.querySelector('#file2'),pv=body.querySelector('#pv');let picked=null;
   // 사진 앱에 안 뜨는 그림(다운로드 폴더 등)은 파일 앱에서 고를 수 있게
-  if(f2)f2.onchange=()=>{f.files=f2.files;f.onchange()};
   const showPick=file=>{picked=file;if(!picked)return;pv.innerHTML='';const im=document.createElement('img');im.src=URL.createObjectURL(picked);pv.append(im,document.createTextNode('다른 그림을 고르려면 다시 눌러요'))};
   if(f)f.onchange=()=>showPick(f.files[0]);
   if(f&&shared){showPick(shared);shared=null;const nt=body.querySelector('#nt');if(nt)nt.focus()}
