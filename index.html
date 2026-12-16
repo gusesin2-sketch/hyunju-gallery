@@ -105,7 +105,7 @@ function paint(i){
 }
 
 // 실제 그림 불러오기: paintings/list.json = [{"file":"그림.jpg","title":"제목","artist":"작가"}]
-const SAMPLE=ART,RAW='https://raw.githubusercontent.com/gusesin2-sketch/hyunju-gallery/main/paintings/';
+const SAMPLE=[],RAW='https://raw.githubusercontent.com/gusesin2-sketch/hyunju-gallery/main/paintings/';
 // 목록대로 그림 이미지를 불러옴. 방금 올린 그림은 blobs(이 폰에 있는 사본)로, 아직 사이트에 안 올라간 그림은 저장소 원본으로
 async function loadArt(list,blobs={}){
   if(!Array.isArray(list)||!list.length)return SAMPLE;
@@ -115,7 +115,8 @@ async function loadArt(list,blobs={}){
   if(!ok.length)return SAMPLE;
   return ok.map(([p,im])=>{const a=im.naturalWidth/im.naturalHeight;let h=1.55,w=h*a;if(w>2.1){w=2.1;h=w/a}if(h>1.8){h=1.8;w=h*a}
     return{t:String(p.title||''),a:String(p.artist||''),w,h,im,src:im.src,hall:p.hall}})}
-try{ART=await loadArt(await (await fetch('paintings/list.json',{cache:'no-cache'})).json())}catch(e){}
+try{ART=await loadArt(await (await fetch('paintings/list.json',{cache:'no-cache'})).json())}catch(e){ART=[]}
+if(ART.length&&!ART[0].im)ART=[];
 
 // 그림마다 정해 둔 관(hall)에 걸고, 관이 정해지지 않은 그림은 앞 관부터 빈자리에 채움 (관마다 최대 15점)
 const HALL=15;let HG=[],halls=1;
@@ -478,7 +479,7 @@ Promise.race([Promise.all(['150px "Nanum Brush Script"','170px "Great Vibes"','7
 try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));
 </script>
-<script src="admin.js?v=12"></script>
+<script src="admin.js?v=13"></script>
 <script src="music.js?v=5"></script>
 </body>
 </html>

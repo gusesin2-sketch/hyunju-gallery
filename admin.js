@@ -159,7 +159,7 @@ async function render(okMsg){
   <div class="msg">${esc(okMsg||'')}</div>
   ${changed?'<p class="note">바뀐 내용은 1~2분 뒤 모든 폰에 보여요. <button class="sm" id="rl">지금 새로고침</button></p>':''}
   <h3>${cur}관에 걸린 그림 ${idx.length}점</h3>
-  ${list.length?(idx.length?'':'<p class="note">이 관에는 아직 걸린 그림이 없어요.</p>'):'<p class="note">아직 걸린 그림이 없어서 샘플 그림이 보이고 있어요.</p>'}
+  ${list.length?(idx.length?'':'<p class="note">이 관에는 아직 걸린 그림이 없어요.</p>'):'<p class="note">아직 걸린 그림이 없어요.</p>'}
   <div id="rows">${idx.map((i,n)=>{const p=list[i];return`<div class="row" data-i="${i}" data-n="${n}">
      <img src="paintings/${encodeURIComponent(p.file)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
      <div><input type="text" class="t" value="${esc(p.title||'')}" aria-label="제목"><input type="text" class="a" value="${esc(p.artist||'')}" aria-label="작가">
