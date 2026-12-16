@@ -140,7 +140,7 @@ async function render(okMsg){
   <label class="pick"><input type="file" accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp" id="file" hidden><span id="pv">여기를 눌러 폰에서 그림을 골라요</span></label>
   <input type="text" id="nt" placeholder="그림 제목">
   <input type="text" id="na" placeholder="작가 이름" value="${esc(ls.get(AKEY)||'현주')}">
-  <button class="btn" id="add">${cur}관 벽에 걸기</button>`}
+  <button class="btn" id="add">벽에 걸기</button>`}
   <div class="msg">${esc(okMsg||'')}</div>
   ${changed?'<p class="note">바뀐 내용은 1~2분 뒤 모든 폰에 보여요. <button class="sm" id="rl">지금 새로고침</button></p>':''}
   <h3>${cur}관에 걸린 그림 ${idx.length}점</h3>
