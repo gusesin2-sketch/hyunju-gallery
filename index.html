@@ -305,8 +305,8 @@ function texts(){drawSign();labelMeshes.forEach((m,i)=>{drawLabel(i);m.material[
 const ld=$('load'),done=()=>{texts();ld.style.opacity=0;setTimeout(()=>ld.remove(),500)};
 Promise.race([Promise.all(['150px "Nanum Brush Script"','170px "Great Vibes"','700 50px "Gowun Batang"','34px "Gowun Batang"'].map(f=>document.fonts.load(f,"현주's Gallery 가나다"))),new Promise(r=>setTimeout(r,3000))]).then(done,done);
 })();
-if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}));
 </script>
-<script src="admin.js"></script>
+<script src="admin.js?v=3"></script>
 </body>
 </html>
