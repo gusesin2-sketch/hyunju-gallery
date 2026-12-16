@@ -52,7 +52,7 @@ body{font-family:'Gowun Batang',serif;color:#f4ede2}
 <div id="app">
 <canvas id="c"></canvas>
 <div id="vig"></div>
-<div id="hint">왼쪽을 끌어서 걷고, 오른쪽을 끌어서 둘러보세요.<br>그림을 톡 누르면 크게 볼 수 있어요.</div>
+<div id="hint">왼쪽을 끌면 캐릭터가 걷고, 오른쪽을 끌면 둘러볼 수 있어요.<br>그림을 톡 누르면 크게 볼 수 있어요.</div>
 <div id="joy"><div id="knob"></div></div>
 <div id="view" role="dialog" aria-label="그림 크게 보기">
   <img id="img" alt="">
@@ -378,6 +378,41 @@ function hang(h){
   labelMeshes.forEach((m,i)=>{drawLabel(i);m.material[4].map.needsUpdate=true});
 }
 
+// 귀여운 여성 캐릭터 (3인칭: 왼쪽을 끌면 캐릭터가 걷고, 화면은 뒤에서 따라감)
+function makeGirl(){const g=new THREE.Group(),M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.6,...o});
+  const skin=M(0xffe1d0,{roughness:.55}),hair=M(0x5b3a2f,{roughness:.5}),dress=M(0xf3a6b8),white=M(0xfff8f4),shoe=M(0x9a4f5a,{roughness:.4}),eye=M(0x2a1c19,{roughness:.2}),bow=M(0xe86f88),blush=new THREE.MeshBasicMaterial({color:0xff9fb0,transparent:true,opacity:.55});
+  const add=(geo,mat,x,y,z,p=g)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);p.add(m);return m};
+  const body=new THREE.Group();g.add(body);
+  // 다리와 신발
+  const legs=[-1,1].map(sd=>{const L=new THREE.Group();L.position.set(sd*.07,.36,0);body.add(L);add(new THREE.CylinderGeometry(.042,.038,.3,12),skin,0,-.15,0,L);
+    const sh=add(new THREE.SphereGeometry(.06,14,10),shoe,0,-.31,.025,L);sh.scale.set(1,.6,1.4);return L});
+  // 원피스 (치마는 퍼지게) + 흰 옷깃 + 리본 허리띠
+  add(new THREE.CylinderGeometry(.13,.27,.38,28),dress,0,.52,0,body);
+  add(new THREE.TorusGeometry(.268,.014,8,40),white,0,.335,0,body).rotation.x=Math.PI/2;
+  add(new THREE.SphereGeometry(.15,20,14),dress,0,.74,0,body).scale.set(1,.9,.85);
+  add(new THREE.TorusGeometry(.13,.018,8,30),bow,0,.69,0,body).rotation.x=Math.PI/2;
+  add(new THREE.CylinderGeometry(.1,.12,.04,20),white,0,.85,0,body);
+  // 팔
+  const arms=[-1,1].map(sd=>{const A=new THREE.Group();A.position.set(sd*.16,.82,0);body.add(A);
+    add(new THREE.CylinderGeometry(.035,.032,.28,10),skin,0,-.14,0,A);add(new THREE.SphereGeometry(.042,12,10),skin,0,-.29,0,A);A.rotation.z=sd*.12;return A});
+  // 머리 (큰 얼굴), 단발머리, 앞머리, 리본
+  const head=new THREE.Group();head.position.y=1.08;body.add(head);
+  add(new THREE.SphereGeometry(.07,12,10),skin,0,-.17,0,head);
+  add(new THREE.SphereGeometry(.24,32,24),skin,0,0,0,head);
+  add(new THREE.SphereGeometry(.258,32,24,0,Math.PI*2,0,Math.PI*.42),hair,0,.005,0,head);
+  const back=add(new THREE.SphereGeometry(.262,32,24,Math.PI-.55,Math.PI+1.1,0,Math.PI*.74),hair,0,0,0,head);back.scale.set(1.04,1,1.02);
+  [[-.13,.11,.17,.5],[-.04,.13,.2,.2],[.06,.13,.2,-.2],[.14,.1,.17,-.5]].forEach(([x,y,z,r])=>{const b=add(new THREE.SphereGeometry(.07,14,10),hair,x,y,z,head);b.scale.set(1,.7,.45);b.rotation.z=r});
+  [-1,1].forEach(sd=>{const c=add(new THREE.ConeGeometry(.06,.11,12),bow,sd*.06+.13,.2,-.04,head);c.rotation.z=sd*Math.PI/2;c.rotation.y=.3});
+  add(new THREE.SphereGeometry(.03,12,10),bow,.13,.2,-.04,head);
+  // 눈(반짝이), 볼터치, 입
+  [-1,1].forEach(sd=>{const e=add(new THREE.SphereGeometry(.036,16,12),eye,sd*.085,-.01,.215,head);e.scale.set(.85,1.15,.5);
+    add(new THREE.SphereGeometry(.011,8,6),white,sd*.085+.012,.012,.232,head);
+    const b=add(new THREE.CircleGeometry(.035,16),blush,sd*.14,-.07,.2,head);b.rotation.y=sd*.55});
+  const mo=add(new THREE.TorusGeometry(.022,.006,6,12,Math.PI),M(0xc0505f),0,-.085,.232,head);mo.rotation.z=Math.PI;
+  // 발밑 그림자
+  const sh=new THREE.Mesh(new THREE.CircleGeometry(.3,24),new THREE.MeshBasicMaterial({color:0x3a2018,transparent:true,opacity:.18,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.012;g.add(sh);
+  g.traverse(o=>{o.userData.chr=1});g.userData.parts={body,legs,arms,head};return g}
+const girl=makeGirl();girl.visible=false;scene.add(girl);
 // 이동 (부드럽게 가속·감속)
 let yaw=0,pitch=0,tyaw=0,tpitch=0,vx=0,vz=0;const OUTPOS=new THREE.Vector3(0,1.6,Z0+WT+7.2);cam.position.copy(OUTPOS);
 let mode='out',walk=null,exitShown=false;
@@ -397,7 +432,7 @@ cvs.addEventListener('pointermove',e=>{
   if(p.mode==='joy'){if(far){joy.style.display='block';hideHint()}
     let dx=PX(e)-p.sx,dy=PY(e)-p.sy;const m=Math.hypot(dx,dy);if(m>50){dx*=50/m;dy*=50/m}
     knob.style.transform=`translate(${dx}px,${dy}px)`;mv.x=dx/50;mv.y=dy/50;
-  }else{tyaw-=(PX(e)-p.x)*.005;tpitch=Math.max(-.9,Math.min(.9,tpitch-(PY(e)-p.y)*.004));if(far)hideHint()}
+  }else{tyaw-=(PX(e)-p.x)*.005;tpitch=Math.max(-.5,Math.min(.6,tpitch+(PY(e)-p.y)*.004));if(far)hideHint()}
   p.x=PX(e);p.y=PY(e);
 });
 const endJoy=()=>{joyId=null;mv.x=mv.y=0;joy.style.display='none';knob.style.transform=''};
@@ -412,9 +447,9 @@ addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
 
 const ray=new THREE.Raycaster(),v2=new THREE.Vector2();
 function tap(x,y){v2.set(x/VW()*2-1,-(y/VH())*2+1);ray.setFromCamera(v2,cam);
-  const h=ray.intersectObjects(scene.children,true).find(o=>o.object.material!==glowM&&!o.object.isSprite);
-  if(h&&h.object.userData.exit&&h.distance<8){leave();return}
-  if(h&&h.object.userData.i!==undefined&&h.distance<11)openV(h.object.userData.i)}
+  const h=ray.intersectObjects(scene.children,true).find(o=>o.object.material!==glowM&&!o.object.isSprite&&!o.object.userData.chr);
+  if(h&&h.object.userData.exit&&h.distance<11){leave();return}
+  if(h&&h.object.userData.i!==undefined&&h.distance<15)openV(h.object.userData.i)}
 
 // 크게 보기
 const view=$('view'),img=$('img');let zs=1,zx=0,zy=0,pinch=null;const vp=new Map();
@@ -440,25 +475,37 @@ function size(){renderer.setSize(VW(),VH(),false);cam.aspect=VW()/VH();cam.fov=c
 addEventListener('resize',size);size();
 
 let last=performance.now(),bob=0;
+// 캐릭터 위치·방향, 카메라는 캐릭터 뒤 위쪽에서 따라감 (yaw: 카메라가 보는 방향, pitch: 위아래로 끌면 높이가 바뀜)
+const P=new THREE.Vector3(),camT=new THREE.Vector3(),look=new THREE.Vector3();let face=0,phase=0,gw=null;
+function placeCam(dt,snap){const D=3.3-pitch*.9,H=2.05+pitch*1.4;
+  camT.set(P.x+Math.sin(yaw)*D,H,P.z+Math.cos(yaw)*D);
+  if(P.z<Z0+.2){camT.x=Math.max(-RW/2+.35,Math.min(RW/2-.35,camT.x));camT.z=Math.max(-L+.35,Math.min(Z0-.3,camT.z))}
+  snap?cam.position.copy(camT):cam.position.lerp(camT,1-Math.exp(-dt*6));
+  look.set(P.x-Math.sin(yaw)*1.2,1.15+pitch*.2,P.z-Math.cos(yaw)*1.2);cam.lookAt(look)}
+function animGirl(dt,spd){const {body,legs,arms,head}=girl.userData.parts,amt=Math.min(1,spd/1.6);phase+=dt*(4+spd*4.5);
+  const sw=Math.sin(phase)*.55*amt;legs[0].rotation.x=sw;legs[1].rotation.x=-sw;arms[0].rotation.x=-sw*.9;arms[1].rotation.x=sw*.9;
+  body.position.y=Math.abs(Math.cos(phase))*.035*amt+(1-amt)*Math.sin(phase*.35)*.006;head.rotation.z=Math.sin(phase)*.04*amt;
+  girl.position.copy(P);
+  let d=face+Math.PI-girl.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));girl.rotation.y+=d*(1-Math.exp(-dt*10))}
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   let f=-mv.y,s=mv.x;if(keys.w||keys.arrowup)f=1;if(keys.s||keys.arrowdown)f=-1;if(keys.a)s=-1;if(keys.d)s=1;
   if(keys.arrowleft)tyaw+=dt*1.6;if(keys.arrowright)tyaw-=dt*1.6;
   const ease=1-Math.exp(-dt*10);yaw+=(tyaw-yaw)*ease;pitch+=(tpitch-pitch)*ease;
-  const sn=Math.sin(yaw),cs=Math.cos(yaw),sp=2.2,acc=1-Math.exp(-dt*5);
+  const sn=Math.sin(yaw),cs=Math.cos(yaw),sp=1.9,acc=1-Math.exp(-dt*6);
   vx+=((-sn*f+cs*s)*sp-vx)*acc;vz+=((-cs*f-sn*s)*sp-vz)*acc;
   if(mode==='in'){
-  cam.position.x=Math.max(-RW/2+.8,Math.min(RW/2-.8,cam.position.x+vx*dt));
-  cam.position.z=Math.max(-L+1.1,Math.min(Z0-.8,cam.position.z+vz*dt));
-  for(const[ox,oz,orad]of OBS){const dx=cam.position.x-ox,dz=cam.position.z-oz,d=Math.hypot(dx,dz),m=orad+.4;if(d<m&&d>1e-4){cam.position.x=ox+dx/d*m;cam.position.z=oz+dz/d*m}}
-  const spd=Math.hypot(vx,vz);bob+=spd*dt*5;cam.position.y=1.6+Math.sin(bob)*.012*Math.min(1,spd);
-  }else if(walk){walk.t=Math.min(1,walk.t+dt/walk.d);const e=walk.t<.5?2*walk.t*walk.t:1-(-2*walk.t+2)**2/2;
-    cam.position.lerpVectors(walk.a,walk.b,e);bob+=dt*7*Math.sin(Math.PI*walk.t);cam.position.y=1.6+Math.sin(bob)*.015;yaw=tyaw=0;pitch=tpitch=0;
-    if(walk.t>=1){walk=null;mode='in';vx=vz=0;hint.classList.remove('off')}}
-  if(mode==='in'){const ddx=-cam.position.x,ddz=Z0-cam.position.z,dd=Math.hypot(ddx,ddz),near=dd<4.5&&(-Math.sin(yaw)*ddx-Math.cos(yaw)*ddz)/dd>.9;if(near!==exitShown){exitShown=near;exitTip.classList.toggle('on',near)}}
-  cam.rotation.set(pitch,yaw,0);renderer.render(scene,cam);requestAnimationFrame(loop)}
+    P.x=Math.max(-RW/2+.45,Math.min(RW/2-.45,P.x+vx*dt));P.z=Math.max(-L+.45,Math.min(Z0-.4,P.z+vz*dt));
+    for(const[ox,oz,orad]of OBS){const dx=P.x-ox,dz=P.z-oz,d=Math.hypot(dx,dz),m=orad+.3;if(d<m&&d>1e-4){P.x=ox+dx/d*m;P.z=oz+dz/d*m}}
+    const spd=Math.hypot(vx,vz);if(spd>.15)face=Math.atan2(-vx,-vz);animGirl(dt,spd);placeCam(dt);
+  }else if(gw){gw.t=Math.min(1,gw.t+dt/gw.d);const e=gw.t<.5?2*gw.t*gw.t:1-(-2*gw.t+2)**2/2;
+    P.lerpVectors(gw.a,gw.b,e);face=0;animGirl(dt,1.4*Math.sin(Math.PI*Math.min(1,gw.t*1.1))+.2);placeCam(dt);
+    if(gw.t>=1){gw=null;mode='in';vx=vz=0;hint.classList.remove('off')}}
+  else{cam.rotation.set(0,0,0)}
+  if(mode==='in'){const near=Math.hypot(P.x,Z0-P.z)<3.2&&Math.cos(yaw)<-.5;if(near!==exitShown){exitShown=near;exitTip.classList.toggle('on',near)}}
+  renderer.render(scene,cam);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
-function capture(){floor.visible=false;cubeCam.position.set(0,.6,mid);cubeCam.update(renderer,scene);floor.visible=true}
+function capture(){const gv=girl.visible;floor.visible=false;girl.visible=false;cubeCam.position.set(0,.6,mid);cubeCam.update(renderer,scene);floor.visible=true;girl.visible=gv}
 function texts(){drawSign();labelMeshes.forEach((m,i)=>{drawLabel(i);m.material[4].map.needsUpdate=true});capture()}
 // 시작 화면: 입구 바깥에서 관 고르기 → 걸어서 입장
 const menu=document.createElement('div');menu.id='menu';
@@ -475,10 +522,12 @@ $('app').appendChild(menu);
 const exitTip=document.createElement('div');exitTip.id='exitTip';exitTip.textContent='입구를 누르면 밖으로 나가요';$('app').appendChild(exitTip);
 const fade=document.createElement('div');fade.id='fade';$('app').appendChild(fade);
 let curHall=-1;
-function enter(h){if(walk)return;menu.classList.add('gone');if(h!==curHall){hang(h);curHall=h;capture()}
-  cam.position.copy(OUTPOS);walk={a:OUTPOS.clone(),b:new THREE.Vector3(0,1.6,Z0-2.4),t:0,d:4.2}}
+function enter(h){if(gw)return;menu.classList.add('gone');if(h!==curHall){hang(h);curHall=h;capture()}
+  // 캐릭터가 입구 밖에서 걸어 들어감, 화면은 뒤에서 따라감
+  yaw=tyaw=0;pitch=tpitch=0;cam.position.copy(OUTPOS);P.set(0,0,Z0+WT+3.6);girl.position.copy(P);girl.rotation.y=Math.PI;face=0;girl.visible=true;
+  gw={a:P.clone(),b:new THREE.Vector3(0,0,Z0-3),t:0,d:4.4}}
 function leave(){if(mode!=='in')return;mode='leaving';closeV();exitShown=false;exitTip.classList.remove('on');hideHint();fade.classList.add('on');
-  setTimeout(()=>{mode='out';endJoy();ptr.clear();cam.position.copy(OUTPOS);yaw=tyaw=pitch=tpitch=0;vx=vz=0;menu.classList.remove('gone');fade.classList.remove('on')},500)}
+  setTimeout(()=>{mode='out';endJoy();ptr.clear();girl.visible=false;cam.position.copy(OUTPOS);cam.rotation.set(0,0,0);yaw=tyaw=pitch=tpitch=0;vx=vz=0;menu.classList.remove('gone');fade.classList.remove('on')},500)}
 hang(0);curHall=0;
 // 그림 관리에서 바꾸면 벽에 바로 다시 걸기
 window.hgRefresh=async(list,blobs)=>{const all=await loadArt(list,blobs);group(all);buildMenu();const h=Math.max(0,curHall);hang(h);curHall=h;capture()};
