@@ -183,7 +183,7 @@ async function render(okMsg){
     if(pv)pv.textContent=picks.length?(picks.length<room()?'사진 더 고르기':''):'여기를 눌러 사진을 골라요 (여러 장 가능)';
     if(pv)pv.parentElement.hidden=picks.length>=room();
     if(add){add.hidden=!picks.length;add.textContent=`모두 벽에 걸기 (${picks.length}점)`}};
-  const addFiles=files=>{const m=body.querySelector('.msg'),def=ls.get(AKEY)||'현주';let over=0;
+  const addFiles=files=>{const m=body.querySelector('.msg'),def='이현주';let over=0;
     [...files].forEach(file=>{if(picks.length>=room()){over++;return}picks.push({file,url:URL.createObjectURL(file),t:'',a:def})});
     if(m)m.textContent=over?`${cur}관에는 ${room()}점까지만 더 걸 수 있어서 ${over}장은 빼 두었어요.`:'';drawPicks()};
   if(f)f.onchange=()=>{addFiles(f.files);f.value=''};
