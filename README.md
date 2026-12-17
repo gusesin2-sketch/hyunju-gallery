@@ -18,3 +18,8 @@
 ```
 
 목록이 비어 있으면 샘플 그림이 보입니다. 목록 순서대로 왼쪽 벽 → 정면 벽 → 오른쪽 벽에 5점씩 걸리고, 15점이 넘으면 2관, 3관으로 나뉩니다.
+
+
+## 사용한 자료
+- 캐릭터 모델 "Sophia" — GDQuest, CC BY 4.0, https://github.com/gdquest-demos/godot-4-3D-Characters (원본 그대로, 앱에서 머리색만 갈색으로 바꿔 표시)
+- three.js GLTFLoader (MIT)

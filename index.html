@@ -21,7 +21,7 @@ body{font-family:'Gowun Batang',serif;color:#f4ede2}
 #menu{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:8;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:16px;border-radius:18px;background:#fdf8f4d9;box-shadow:0 10px 30px #7a4a4226;color:#7a4a42;max-height:90vh;overflow:auto;transition:opacity .6s,transform .6s}
 #menu.gone{opacity:0;pointer-events:none;transform:translate(30px,-50%)}
 #menu .mh{font:16px/1.45 'Gowun Batang',serif;text-align:center;margin-bottom:2px}
-#menu .mbs{display:grid;gap:9px}#menu .mbs.two{grid-template-columns:1fr 1fr}#menu .mbs.two .addh{grid-column:1/-1}
+#menu .mbs{display:grid;gap:9px}#menu .cr{font:10px system-ui,sans-serif;opacity:.5;text-align:center;margin-top:2px}#menu .mbs.two{grid-template-columns:1fr 1fr}#menu .mbs.two .addh{grid-column:1/-1}
 #menu button.addh{min-height:44px;border-style:dashed;background:transparent;font-size:16px;font-family:system-ui,sans-serif}
 #menu button{min-width:140px;min-height:56px;align-items:center !important;line-height:1;border:1.5px solid #d9b8a8;border-radius:14px;background:#fff;color:#7a4a42;font-family:'Gowun Batang',serif;cursor:pointer;display:flex;align-items:baseline;justify-content:center;gap:10px}
 #menu button b{font-size:24px;line-height:1;display:block}#menu button span{font-size:14px;opacity:.75}
@@ -63,6 +63,7 @@ body{font-family:'Gowun Batang',serif;color:#f4ede2}
 <div id="load">전시실을 준비하는 중…</div>
 </div>
 <script src="three.min.js"></script>
+<script src="GLTFLoader.js"></script>
 <script>
 (async()=>{
 // 샘플 그림: paintings/list.json 에 그림이 없을 때만 보여요
@@ -460,6 +461,21 @@ function makeGirl(){const g=new THREE.Group(),M=(c,o={})=>new THREE.MeshStandard
   const sh=new THREE.Mesh(new THREE.CircleGeometry(.24,24),new THREE.MeshBasicMaterial({color:0x3a2018,transparent:true,opacity:.18,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.012;g.add(sh);
   g.traverse(o=>{o.userData.chr=1});g.userData.parts={body,legs,arms,head};return g}
 const girl=makeGirl();girl.visible=false;scene.add(girl);
+// 실제 3D 캐릭터 "Sophia" (GDQuest, CC-BY 4.0) — 불러오면 위의 간단한 캐릭터 대신 사용
+let mixer=null,acts=null;
+// 파란 머리(와 파란 장식)를 따뜻한 갈색으로 바꿈
+function brownHair(mat){const t=mat.map;if(!t||!t.image)return;const im=t.image,c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);
+  const d=g.getImageData(0,0,c.width,c.height),p=d.data;
+  for(let i=0;i<p.length;i+=4){const r=p[i]/255,gg=p[i+1]/255,b=p[i+2]/255,mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),dl=mx-mn;if(dl<.12||mx!==b)continue;
+    let h=60*((r-gg)/dl+4);if(h<180||h>255)continue;const v=mx,sv=dl/mx,L=v*.5+.04;
+    // 갈색: 색상 22도, 채도 낮춤, 밝기 유지
+    const H=22/60,S=Math.min(.62,sv*.7),C=L*S,X=C*(1-Math.abs(H%2-1));p[i]=(L-C+C)*255;p[i+1]=(L-C+X)*255;p[i+2]=(L-C)*255}
+  g.putImageData(d,0,0);const nt=new THREE.CanvasTexture(c);nt.encoding=THREE.sRGBEncoding;nt.flipY=t.flipY;nt.wrapS=t.wrapS;nt.wrapT=t.wrapT;mat.map=nt;mat.needsUpdate=true}
+try{new THREE.GLTFLoader().load('models/sophia.glb',gl=>{const m=gl.scene,box=new THREE.Box3().setFromObject(m),h=box.max.y-box.min.y,k=1.45/h;
+  m.scale.setScalar(k);m.position.y=-box.min.y*k;m.traverse(o=>{o.userData.chr=1;if(o.isMesh){o.frustumCulled=false;if(o.material&&o.material.map)o.material.map.encoding=THREE.sRGBEncoding;if(o.material)brownHair(o.material)}});
+  girl.userData.parts.body.visible=false;girl.add(m);mixer=new THREE.AnimationMixer(m);
+  const clip=n=>gl.animations.find(a=>a.name===n);acts={idle:mixer.clipAction(clip('Idle')),run:mixer.clipAction(clip('Run'))};
+  acts.idle.play();acts.run.play();acts.run.setEffectiveWeight(0)},undefined,()=>{})}catch(e){}
 // 이동 (부드럽게 가속·감속)
 let yaw=0,pitch=0,tyaw=0,tpitch=0,vx=0,vz=0;const OUTPOS=new THREE.Vector3(0,1.6,Z0+WT+7.2);cam.position.copy(OUTPOS);
 let mode='out',walk=null,exitShown=false;
@@ -529,7 +545,8 @@ function placeCam(dt,snap){const D=2.8-pitch*.8,H=1.95+pitch*1.3;
   if(P.z<Z0+.2){camT.x=Math.max(-RW/2+.35,Math.min(RW/2-.35,camT.x));camT.z=Math.max(-L+.35,Math.min(Z0-.3,camT.z))}
   snap?cam.position.copy(camT):cam.position.lerp(camT,1-Math.exp(-dt*6));
   look.set(P.x-Math.sin(yaw)*1.2,1.15+pitch*.2,P.z-Math.cos(yaw)*1.2);cam.lookAt(look)}
-function animGirl(dt,spd){const {body,legs,arms,head}=girl.userData.parts,amt=Math.min(1,spd/1.6);phase+=dt*(4+spd*4.5);
+function animGirl(dt,spd){if(mixer){const a=Math.min(1,spd/1.4);acts.run.setEffectiveWeight(a);acts.idle.setEffectiveWeight(1-a);acts.run.timeScale=.55+.25*a;mixer.update(dt)}
+  const {body,legs,arms,head}=girl.userData.parts,amt=Math.min(1,spd/1.6);phase+=dt*(4+spd*4.5);
   const sw=Math.sin(phase)*.45*amt;legs[0].rotation.x=sw;legs[1].rotation.x=-sw;arms[0].rotation.x=-sw*.9;arms[1].rotation.x=sw*.9;
   body.position.y=Math.abs(Math.cos(phase))*.022*amt+(1-amt)*Math.sin(phase*.35)*.006;head.rotation.z=Math.sin(phase)*.04*amt;
   girl.position.copy(P);
@@ -556,7 +573,7 @@ function capture(){const gv=girl.visible;floor.visible=false;girl.visible=false;
 function texts(){drawSign();labelMeshes.forEach((m,i)=>{drawLabel(i);m.material[4].map.needsUpdate=true});capture()}
 // 시작 화면: 입구 바깥에서 관 고르기 → 걸어서 입장
 const menu=document.createElement('div');menu.id='menu';
-menu.innerHTML='<div class="mh">관람하실 전시관을<br>골라 입장하세요</div><div class="mbs"></div>';
+menu.innerHTML='<div class="mh">관람하실 전시관을<br>골라 입장하세요</div><div class="mbs"></div><div class="cr">캐릭터: Sophia © GDQuest (CC BY 4.0)</div>';
 function buildMenu(){const box=menu.querySelector('.mbs');box.innerHTML='';
   for(let h=0;h<halls;h++){const b=document.createElement('button');b.innerHTML='<b></b>';
     b.querySelector('b').textContent=(h+1)+'관';b.onclick=()=>enter(h);box.appendChild(b)}

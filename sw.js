@@ -1,5 +1,5 @@
 // 오프라인에서도 열리도록 파일을 저장해 두는 서비스 워커
-const CACHE='gallery-v5';
+const CACHE='gallery-v6';
 const SHELL=['./','index.html','three.min.js','manifest.webmanifest','admin.js','music.js','icons/icon-192.png','icons/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!=='hg-share').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
